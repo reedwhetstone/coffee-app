@@ -1,3 +1,4 @@
+import { hasUserState } from '$lib/genui/catalog';
 import type { CanvasBlock, CanvasLayout, CanvasMutation } from '$lib/types/genui';
 
 let nextBlockId = 0;
@@ -54,7 +55,11 @@ function dispatch(mutation: CanvasMutation, source: 'user' | 'agent' = 'user') {
 		block.block.type === 'action-card' && block.block.data.status === 'executing';
 	const retainForAgent = (block: CanvasBlock) =>
 		isExecuting(block) ||
-		(source === 'agent' && (block.id === focusBlockId || block.block.type === 'action-card'));
+		(source === 'agent' &&
+			// A view holding the user's own notes or ticks is never discarded by the agent.
+			(block.id === focusBlockId ||
+				block.block.type === 'action-card' ||
+				hasUserState(block.state)));
 	switch (mutation.type) {
 		case 'add': {
 			const id = generateBlockId();
@@ -65,7 +70,8 @@ function dispatch(mutation: CanvasMutation, source: 'user' | 'agent' = 'user') {
 				pinned: false,
 				minimized: false,
 				addedAt: Date.now(),
-				title: mutation.title
+				title: mutation.title,
+				...(mutation.state ? { state: mutation.state } : {})
 			};
 			blocks = [...blocks, newBlock];
 			blockMessageRegistry.set(id, mutation.messageId);
@@ -180,6 +186,15 @@ function dispatch(mutation: CanvasMutation, source: 'user' | 'agent' = 'user') {
 		case 'restore': {
 			blocks = blocks.map((b) => (b.id === mutation.blockId ? { ...b, minimized: false } : b));
 			focusBlockId = mutation.blockId;
+			break;
+		}
+
+		case 'set-block-state': {
+			blocks = blocks.map((b) =>
+				b.id === mutation.blockId
+					? { ...b, state: { ...(b.state ?? {}), [mutation.key]: mutation.value } }
+					: b
+			);
 			break;
 		}
 

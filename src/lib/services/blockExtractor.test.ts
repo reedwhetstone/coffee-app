@@ -521,3 +521,22 @@ describe('blockExtractor tool step failures', () => {
 		expect(extractBlockFromPart(part, { turnHasOutcome: false })).toEqual(expected);
 	});
 });
+
+describe('blockExtractor present_ui validation errors', () => {
+	const errorPart = {
+		type: 'tool-present_ui',
+		toolName: 'present_ui',
+		state: 'output-available',
+		output: { error: 'Invalid layout', issues: [{ path: 'root', message: 'Required' }] }
+	};
+
+	it('does not render a canvas block for a present_ui error the model will retry', () => {
+		expect(extractBlockFromPart(errorPart)).toBeNull();
+	});
+
+	it('emits no canvas mutation for a present_ui error', () => {
+		expect(
+			extractCanvasMutationsFromPart(errorPart, extractBlockFromPart(errorPart), 'msg-1')
+		).toBeNull();
+	});
+});
