@@ -186,9 +186,14 @@ export const CATALOG: readonly CatalogComponent[] = [
 	primitive('text-field', 'Free text input saved with the block.', textFieldProps, {
 		interactive: true
 	}),
-	primitive('number-field', 'Numeric input saved with the block.', numberFieldProps, {
-		interactive: true
-	}),
+	primitive(
+		'number-field',
+		"Numeric input saved with the block. props.unit is a label you supply for the quantity (for example the user's weight or temperature unit); never assume lb or °F.",
+		numberFieldProps,
+		{
+			interactive: true
+		}
+	),
 	primitive('select-field', 'Single choice saved with the block.', selectFieldProps, {
 		interactive: true
 	}),
@@ -341,6 +346,14 @@ export function sanitizeTree(raw: unknown): SanitizedTree {
 	return { root: root.type === FALLBACK_NODE_TYPE ? null : root, issues };
 }
 
+/** True when a block's shared state holds something the user entered (ticks, text, numbers). */
+export function hasUserState(state: BlockState | undefined): boolean {
+	if (!state) return false;
+	return Object.values(state).some((value) =>
+		Array.isArray(value) ? value.length > 0 : value !== null && value !== ''
+	);
+}
+
 /** Interactive nodes in document order. */
 export function collectInteractive(root: UINode): UINode[] {
 	const out: UINode[] = [];
@@ -377,7 +390,7 @@ export function coerceStateValue(node: UINode, value: unknown): BlockStateValue 
 
 /**
  * Compact, agent-readable summary of interactive state, e.g.
- * `Roast plan: 3/5 done (open: Preheat drum); Charge temp: 400`.
+ * `Shortlist: 1/3 done (open: Lot B, Lot C); Decision notes: Lot A wins on price`.
  * Bounded so it fits the canvas description budget.
  */
 export function describeTreeState(

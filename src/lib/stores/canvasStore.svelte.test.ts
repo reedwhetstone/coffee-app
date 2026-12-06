@@ -389,3 +389,31 @@ describe('set-block-state', () => {
 		store.resetAll();
 	});
 });
+
+describe('agent replace keeps views holding user state', () => {
+	it('retains an unpinned ui-tree with entered state; drops one without', async () => {
+		const { canvasStore } = await loadCanvasStore();
+		const tree = {
+			type: 'ui-tree',
+			version: 1,
+			data: { root: { type: 'text', props: { text: 'x' } } }
+		} as never;
+		canvasStore.dispatch({ type: 'add', block: tree, messageId: 'a' });
+		canvasStore.dispatch({ type: 'add', block: tree, messageId: 'b' });
+		canvasStore.dispatch({ type: 'add', block: tree, messageId: 'focused' });
+		const [withState, without] = canvasStore.blocks.map((b) => b.id);
+		canvasStore.dispatch({
+			type: 'set-block-state',
+			blockId: withState,
+			key: 'decision-notes',
+			value: 'keep me'
+		});
+		canvasStore.dispatch({ type: 'replace', blocks: [{ block: tree, messageId: 'c' }] }, 'agent');
+		const ids = canvasStore.blocks.map((b) => b.id);
+		expect(ids).toContain(withState);
+		expect(ids).not.toContain(without);
+		expect(canvasStore.blocks.find((b) => b.id === withState)?.state).toEqual({
+			'decision-notes': 'keep me'
+		});
+	});
+});

@@ -4,7 +4,7 @@ export interface SlashCommand {
 	/** If set, this text replaces the command as a chat message to the AI */
 	chatText?: string;
 	/** If set, this action type is dispatched directly (no AI call) */
-	action?: 'clear-canvas' | 'pin-focused' | 'unpin-focused' | 'roast-plan';
+	action?: 'clear-canvas' | 'pin-focused' | 'unpin-focused' | 'compare';
 	/** Mallard Studio-only command for roasting, sales, or production workflows. */
 	requiresMemberAccess?: boolean;
 }
@@ -38,9 +38,9 @@ export const SLASH_COMMANDS: SlashCommand[] = [
 		requiresMemberAccess: true
 	},
 	{
-		name: '/roast-plan',
-		description: 'Add a roast plan checklist to the canvas',
-		action: 'roast-plan'
+		name: '/compare',
+		description: 'Sourcing brief: compare 2-4 coffees (ids, or your catalog selection)',
+		action: 'compare'
 	},
 	{
 		name: '/clear',

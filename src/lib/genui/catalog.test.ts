@@ -10,7 +10,8 @@ import {
 	collectInteractive,
 	coerceStateValue
 } from './catalog';
-import { buildRoastPlanBlock } from './templates';
+import { buildCompareBrief } from './compareBrief';
+import { comparisonFixture } from './compareBrief.fixture';
 import { describeCanvasForCherry } from '$lib/components/chat/workspaceCanvasContext';
 import { extractBlockFromPart, buildToolCanvasDispatchPlan } from '$lib/services/blockExtractor';
 
@@ -151,25 +152,39 @@ describe('catalog', () => {
 	});
 
 	it('coerces state and summarizes it for the agent', () => {
-		const block = buildRoastPlanBlock('Ethiopia Guji');
+		const block = buildCompareBrief(comparisonFixture)!;
 		const nodes = collectInteractive(block.data.root);
 		const list = nodes.find((n) => n.type === 'checklist')!;
-		expect(coerceStateValue(list, ['weigh', 'bogus'])).toEqual(['weigh']);
+		expect(coerceStateValue(list, ['lot-1', 'bogus'])).toEqual(['lot-1']);
 		const summary = describeTreeState(
 			block.data.root,
 			{
-				'roast-plan-steps': ['weigh', 'preheat'],
-				'charge-temp': 400
+				shortlist: ['lot-1', 'lot-2'],
+				'decision-notes': 'Lot 2 wins on price'
 			},
 			400
 		);
-		expect(summary).toContain('Roast plan: 2/8 done');
-		expect(summary).toContain('Charge temp: 400');
+		expect(summary).toContain('Shortlist: 2/2 done');
+		expect(summary).toContain('Decision notes: Lot 2 wins on price');
 		const desc = describeCanvasForCherry([
-			{ block, pinned: false, state: { 'roast-plan-steps': ['weigh'] } }
+			{ block, pinned: false, state: { shortlist: ['lot-1'] } }
 		]);
-		expect(desc).toContain('1/8 done');
+		expect(desc).toContain('1/2 done');
 		expect(desc.length).toBeLessThanOrEqual(500);
+	});
+
+	it('builds the compare brief only from the supplied comparison rows', () => {
+		const block = buildCompareBrief(comparisonFixture)!;
+		const table = block.data.root.children!.find((n) => n.type === 'table')!;
+		const rows = (table.props as { rows: Array<Record<string, string>> }).rows;
+		expect(rows[0]).toMatchObject({ fact: 'Price at 5 lb', lot1: '$9.19/lb', lot2: '$6.49/lb' });
+		expect(rows[1]).toMatchObject({ lot1: 'Washed', lot2: 'Not disclosed' });
+		expect(buildCompareBrief({ ...(comparisonFixture as object), lots: [] } as never)).toBeNull();
+		expect(
+			buildCompareBrief(comparisonFixture, { priceUnit: 'kg' })!.data.root.children![0]
+		).toMatchObject({
+			props: { text: expect.stringContaining('5 kg') }
+		});
 	});
 
 	it('present_ui tool output becomes a canvas ui-tree block', () => {

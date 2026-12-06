@@ -1,3 +1,4 @@
+import { hasUserState } from '$lib/genui/catalog';
 import type { CanvasBlock, CanvasLayout, CanvasMutation } from '$lib/types/genui';
 
 let nextBlockId = 0;
@@ -54,7 +55,11 @@ function dispatch(mutation: CanvasMutation, source: 'user' | 'agent' = 'user') {
 		block.block.type === 'action-card' && block.block.data.status === 'executing';
 	const retainForAgent = (block: CanvasBlock) =>
 		isExecuting(block) ||
-		(source === 'agent' && (block.id === focusBlockId || block.block.type === 'action-card'));
+		(source === 'agent' &&
+			// A view holding the user's own notes or ticks is never discarded by the agent.
+			(block.id === focusBlockId ||
+				block.block.type === 'action-card' ||
+				hasUserState(block.state)));
 	switch (mutation.type) {
 		case 'add': {
 			const id = generateBlockId();

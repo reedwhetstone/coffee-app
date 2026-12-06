@@ -15,11 +15,12 @@
 
 	const gaps = { sm: 'gap-2', md: 'gap-3', lg: 'gap-5' } as const;
 	const tones = {
-		info: 'bg-info-subtle text-info',
+		info: 'bg-info-subtle text-info-strong',
 		success: 'bg-success-subtle text-success-strong',
 		warning: 'bg-warning-subtle text-warning-strong',
 		danger: 'bg-danger-subtle text-danger-strong'
 	} as const;
+	const aligns = { left: 'text-left', center: 'text-center', right: 'text-right' } as const;
 	const cols = {
 		1: 'grid-cols-1',
 		2: 'sm:grid-cols-2',
@@ -139,7 +140,7 @@
 					>
 						<input
 							type="checkbox"
-							class="mt-0.5 h-4 w-4 accent-[var(--color-accent,currentColor)]"
+							class="mt-0.5 h-4 w-4 accent-accent"
 							checked={checked.has(item.id)}
 							disabled={readOnly}
 							onchange={() => toggle(item.id)}
@@ -160,7 +161,7 @@
 		<span class="text-xs font-medium text-muted">{p.label}</span>
 		{#if p.multiline}
 			<textarea
-				class="bg-surface rounded-md border border-line px-2.5 py-1.5"
+				class="rounded-md border border-line bg-surface-raised px-2.5 py-1.5 text-ink focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60"
 				rows="3"
 				placeholder={p.placeholder}
 				disabled={readOnly}
@@ -170,7 +171,7 @@
 		{:else}
 			<input
 				type="text"
-				class="bg-surface rounded-md border border-line px-2.5 py-1.5"
+				class="rounded-md border border-line bg-surface-raised px-2.5 py-1.5 text-ink focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60"
 				placeholder={p.placeholder}
 				disabled={readOnly}
 				value={(stateValue as string | undefined) ?? ''}
@@ -185,7 +186,7 @@
 		</span>
 		<input
 			type="number"
-			class="bg-surface rounded-md border border-line px-2.5 py-1.5"
+			class="rounded-md border border-line bg-surface-raised px-2.5 py-1.5 text-ink focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60"
 			min={p.min}
 			max={p.max}
 			step={p.step}
@@ -201,7 +202,7 @@
 	<label class="flex flex-col gap-1 text-sm text-ink">
 		<span class="text-xs font-medium text-muted">{p.label}</span>
 		<select
-			class="bg-surface rounded-md border border-line px-2.5 py-1.5"
+			class="rounded-md border border-line bg-surface-raised px-2.5 py-1.5 text-ink focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-60"
 			disabled={readOnly}
 			value={(stateValue as string | null | undefined) ?? ''}
 			onchange={(e) => setField(e.currentTarget.value || null)}
@@ -218,7 +219,9 @@
 			<thead>
 				<tr class="border-b border-line bg-surface-panel text-xs font-medium text-muted">
 					{#each p.columns as col (col.key)}
-						<th class="px-3 py-2 text-{col.align ?? 'left'}">{col.label}</th>
+						<th class="px-3 py-2 {aligns[col.align as keyof typeof aligns] ?? aligns.left}"
+							>{col.label}</th
+						>
 					{/each}
 				</tr>
 			</thead>
@@ -226,7 +229,10 @@
 				{#each p.rows as row, i (i)}
 					<tr class="border-b border-line last:border-0">
 						{#each p.columns as col (col.key)}
-							<td class="px-3 py-2 text-ink text-{col.align ?? 'left'}">{row[col.key] ?? '-'}</td>
+							<td
+								class="px-3 py-2 text-ink {aligns[col.align as keyof typeof aligns] ?? aligns.left}"
+								>{row[col.key] ?? '-'}</td
+							>
 						{/each}
 					</tr>
 				{/each}

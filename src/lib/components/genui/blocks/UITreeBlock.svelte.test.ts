@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import GenUIBlockRenderer from '../GenUIBlockRenderer.svelte';
 import { canvasStore } from '$lib/stores/canvasStore.svelte';
 import { sanitizeTree } from '$lib/genui/catalog';
-import { buildRoastPlanBlock } from '$lib/genui/templates';
+import { buildCompareBrief } from '$lib/genui/compareBrief';
+import { comparisonFixture } from '$lib/genui/compareBrief.fixture';
 import { describeCanvasForCherry } from '$lib/components/chat/workspaceCanvasContext';
 
 const roastFetches = vi.hoisted(() => [] as number[]);
@@ -22,26 +23,29 @@ afterEach(() => {
 
 describe('ui-tree block', () => {
 	it('ticks a checklist item into shared canvas state the agent can read', async () => {
-		const block = buildRoastPlanBlock('Kenya AA');
+		const block = buildCompareBrief(comparisonFixture)!;
 		canvasStore.dispatch({ type: 'add', block, messageId: 'm' });
 		const id = canvasStore.blocks[0].id;
 		render(GenUIBlockRenderer, { block, canvasBlockId: id, renderMode: 'canvas' });
 
-		await fireEvent.click(screen.getByLabelText(/Weigh green coffee/));
-		await fireEvent.input(screen.getByLabelText(/Charge temp/), { target: { value: '410' } });
+		await fireEvent.click(screen.getByLabelText(/Brazil Lot/));
+		await fireEvent.input(screen.getByLabelText(/Decision notes/), { target: { value: 'Lot 1' } });
 
 		expect(canvasStore.blocks[0].state).toEqual({
-			'roast-plan-steps': ['weigh'],
-			'charge-temp': 410
+			shortlist: ['lot-1'],
+			'decision-notes': 'Lot 1'
 		});
 		const description = describeCanvasForCherry(canvasStore.visibleBlocks);
-		expect(description).toContain('1/8 done');
-		expect(description).toContain('Charge temp: 410');
+		expect(description).toContain('1/2 done');
+		expect(description).toContain('Decision notes: Lot 1');
 	});
 
 	it('is read-only without a canvas block id', () => {
-		render(GenUIBlockRenderer, { block: buildRoastPlanBlock(), renderMode: 'canvas' });
-		expect(screen.getByLabelText(/Weigh green coffee/)).toBeDisabled();
+		render(GenUIBlockRenderer, {
+			block: buildCompareBrief(comparisonFixture)!,
+			renderMode: 'canvas'
+		});
+		expect(screen.getByLabelText(/Brazil Lot/)).toBeDisabled();
 	});
 
 	it('renders a fallback for an unknown node injected after validation', () => {
