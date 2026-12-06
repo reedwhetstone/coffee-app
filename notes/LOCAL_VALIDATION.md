@@ -36,6 +36,7 @@ Repo-local helpers:
 
 ```bash
 pnpm worktree:bootstrap   # copy example env files and print required keys
+pnpm worktree:bootstrap --link-env [primary-checkout]   # symlink .env and .env.test from the primary checkout (never overwrites)
 pnpm env:check            # verify static validation env values
 pnpm env:check:e2e        # verify E2E-specific env values
 ```
@@ -43,7 +44,9 @@ pnpm env:check:e2e        # verify E2E-specific env values
 Rules:
 
 - Placeholder values may unblock static validation, but they do not prove runtime or E2E behavior.
-- Do not auto-copy secrets from outside the repo into a worktree.
+- Do not auto-copy secrets from outside the repo into a worktree. `--link-env` is the explicit, opt-in exception for managed worktrees: it symlinks (not copies) the primary checkout's git-ignored `.env` and `.env.test`.
+- `.env.test` values override `.env` for E2E (`override: true`), so a placeholder in `.env` cannot shadow a real test credential.
+- On hosts where `playwright install chromium` has no build (e.g. Ubuntu 26.04), set `PLAYWRIGHT_CHROME_CHANNEL=chrome` to use the installed Google Chrome. The channel applies only to the `setup` and `chromium` projects; `firefox` and `webkit` ignore it.
 - Do not describe this helper as a fix for detached-worktree module-resolution or stale temp-path install bugs. That is a separate reliability issue.
 
 Reporting guidance:
