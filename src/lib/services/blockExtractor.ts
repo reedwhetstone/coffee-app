@@ -139,7 +139,12 @@ export function extractBlockFromPart(part: any, options?: BlockExtractorOptions)
 	}
 
 	// present_ui: a model-composed component tree, validated against the catalog.
-	if (toolName === 'present_ui') return buildUITreeBlock(output);
+	// A validation error is returned to the model so it can repair and retry in the
+	// same turn; it never reaches the canvas as an error block.
+	if (toolName === 'present_ui') {
+		if (typeof (output as { error?: unknown }).error === 'string') return null;
+		return buildUITreeBlock(output);
+	}
 
 	// Handle present_results tool → create annotated block from cached data
 	if (toolName === 'present_results' && 'presentation' in output) {
