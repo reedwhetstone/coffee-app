@@ -11,7 +11,7 @@ export default function globalSetup() {
 	if (!process.env.CI) {
 		// Load .env first (Supabase vars), then .env.test (test credentials override)
 		dotenv.config({ path: path.resolve(__dirname, '../../.env') });
-		dotenv.config({ path: path.resolve(__dirname, '../../.env.test') });
+		dotenv.config({ path: path.resolve(__dirname, '../../.env.test'), override: true });
 	}
 
 	const required = [
@@ -26,6 +26,7 @@ export default function globalSetup() {
 		throw new Error(
 			`Missing required E2E environment variables: ${missing.join(', ')}\n` +
 				`Local: ensure .env has Supabase vars and .env.test has test credentials.\n` +
+				`Fresh worktree: run \`pnpm worktree:bootstrap --link-env\` to link them from the primary checkout.\n` +
 				`CI: add these as GitHub Secrets.`
 		);
 	}

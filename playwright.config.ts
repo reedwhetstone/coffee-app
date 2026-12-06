@@ -9,8 +9,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // In CI, env vars come from GitHub Secrets
 if (!process.env.CI) {
 	dotenv.config({ path: path.resolve(__dirname, '.env') });
-	dotenv.config({ path: path.resolve(__dirname, '.env.test') });
+	dotenv.config({ path: path.resolve(__dirname, '.env.test'), override: true });
 }
+
+// Hosts where `playwright install` has no browser build (e.g. Ubuntu 26.04) can point at an
+// installed Chrome: PLAYWRIGHT_CHROME_CHANNEL=chrome (or chrome-beta, msedge).
+const chromeChannel = process.env.PLAYWRIGHT_CHROME_CHANNEL || undefined;
 
 const authFile = 'tests/e2e/.auth/user.json';
 
@@ -39,6 +43,8 @@ export default defineConfig({
 	/* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
 	use: {
 		/* Base URL to use in actions like `await page.goto('/')`. */
+		...(chromeChannel ? { channel: chromeChannel } : {}),
+
 		baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173',
 
 		/* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */

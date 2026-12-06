@@ -37,6 +37,28 @@ print_file_status() {
   fi
 }
 
+# Opt-in: `pnpm worktree:bootstrap --link-env [primary-checkout]` symlinks .env and .env.test
+# from the primary checkout (default: first entry of `git worktree list`) so a fresh worktree
+# can run `pnpm check` and `pnpm test:e2e`. Symlinks keep one copy of the secrets; both
+# files are git-ignored. Existing files are never overwritten.
+if [[ "${1:-}" == "--link-env" ]]; then
+  PRIMARY="${2:-$(git worktree list --porcelain | awk '/^worktree /{print substr($0,10); exit}')}"
+  if [[ -z "$PRIMARY" || "$PRIMARY" == "$REPO_ROOT" ]]; then
+    printf 'No separate primary checkout found; pass its path: --link-env <path>\n' >&2
+    exit 1
+  fi
+  for f in .env .env.test; do
+    if [[ -e "$f" || -L "$f" ]]; then
+      printf '  [kept]    %s already exists\n' "$f"
+    elif [[ -f "$PRIMARY/$f" ]]; then
+      ln -s "$PRIMARY/$f" "$f"
+      printf '  [linked]  %s -> %s/%s\n' "$f" "$PRIMARY" "$f"
+    else
+      printf '  [missing] %s not found in %s\n' "$f" "$PRIMARY"
+    fi
+  done
+fi
+
 printf 'Repo root: %s\n' "$REPO_ROOT"
 printf '\nEnv file status:\n'
 print_file_status .env
