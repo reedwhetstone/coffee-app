@@ -14,7 +14,10 @@ if (!process.env.CI) {
 
 // Hosts where `playwright install` has no browser build (e.g. Ubuntu 26.04) can point at an
 // installed Chrome: PLAYWRIGHT_CHROME_CHANNEL=chrome (or chrome-beta, msedge).
+// The channel only applies to Chromium-based projects (setup, chromium); Playwright rejects it
+// for firefox and webkit launches, so it must not live in the shared `use` block.
 const chromeChannel = process.env.PLAYWRIGHT_CHROME_CHANNEL || undefined;
+const chromiumChannelUse = chromeChannel ? { channel: chromeChannel } : {};
 
 const authFile = 'tests/e2e/.auth/user.json';
 
@@ -43,8 +46,6 @@ export default defineConfig({
 	/* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
 	use: {
 		/* Base URL to use in actions like `await page.goto('/')`. */
-		...(chromeChannel ? { channel: chromeChannel } : {}),
-
 		baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173',
 
 		/* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
@@ -67,13 +68,15 @@ export default defineConfig({
 		// Setup project: authenticates and saves session state
 		{
 			name: 'setup',
-			testMatch: /auth\.setup\.ts/
+			testMatch: /auth\.setup\.ts/,
+			use: { ...chromiumChannelUse }
 		},
 
 		{
 			name: 'chromium',
 			use: {
 				...devices['Desktop Chrome'],
+				...chromiumChannelUse,
 				storageState: authFile
 			},
 			dependencies: ['setup']
