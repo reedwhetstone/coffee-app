@@ -372,3 +372,48 @@ it.each(['success', 'failed'] as const)(
 		expect(canvasStore.blocks.map((block) => block.messageId)).toEqual(['action', 'focused']);
 	}
 );
+
+describe('set-block-state', () => {
+	it('persists per-block state and seeds it on add', async () => {
+		const { canvasStore: store } = await import('./canvasStore.svelte');
+		store.resetAll();
+		store.dispatch({
+			type: 'add',
+			block: { type: 'error', version: 1, data: { message: 'x' } } as never,
+			messageId: 'm',
+			state: { a: ['1'] }
+		});
+		const id = store.blocks[0].id;
+		store.dispatch({ type: 'set-block-state', blockId: id, key: 'b', value: 4 });
+		expect(store.blocks[0].state).toEqual({ a: ['1'], b: 4 });
+		store.resetAll();
+	});
+});
+
+describe('agent replace keeps views holding user state', () => {
+	it('retains an unpinned ui-tree with entered state; drops one without', async () => {
+		const { canvasStore } = await loadCanvasStore();
+		const tree = {
+			type: 'ui-tree',
+			version: 1,
+			data: { root: { type: 'text', props: { text: 'x' } } }
+		} as never;
+		canvasStore.dispatch({ type: 'add', block: tree, messageId: 'a' });
+		canvasStore.dispatch({ type: 'add', block: tree, messageId: 'b' });
+		canvasStore.dispatch({ type: 'add', block: tree, messageId: 'focused' });
+		const [withState, without] = canvasStore.blocks.map((b) => b.id);
+		canvasStore.dispatch({
+			type: 'set-block-state',
+			blockId: withState,
+			key: 'decision-notes',
+			value: 'keep me'
+		});
+		canvasStore.dispatch({ type: 'replace', blocks: [{ block: tree, messageId: 'c' }] }, 'agent');
+		const ids = canvasStore.blocks.map((b) => b.id);
+		expect(ids).toContain(withState);
+		expect(ids).not.toContain(without);
+		expect(canvasStore.blocks.find((b) => b.id === withState)?.state).toEqual({
+			'decision-notes': 'keep me'
+		});
+	});
+});

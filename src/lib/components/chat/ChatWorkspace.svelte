@@ -29,6 +29,9 @@
 	import type { BlockAction, CanvasBlock } from '$lib/types/genui';
 	import { getSuggestions } from '$lib/services/suggestionEngine';
 	import { planHasActionableSteps, resolveReadyPlanSteps } from '$lib/services/actionPlans';
+	import { loadCompareBrief, parseCompareIds } from '$lib/genui/loadCompareBrief';
+	import { hasUserState } from '$lib/genui/catalog';
+	import { compareSelection } from '$lib/stores/compareSelection.svelte';
 	import { matchSlashCommand, getSlashCompletions } from '$lib/services/slashCommands';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -753,7 +756,11 @@
 							type: 'add',
 							block: cb.block,
 							messageId: cb.messageId || '',
-							title: cb.title
+							title: cb.title,
+							state:
+								cb.state && typeof cb.state === 'object' && !Array.isArray(cb.state)
+									? cb.state
+									: undefined
 						});
 						// Restore pinned state
 						if (cb.pinned) {
@@ -804,7 +811,8 @@
 				messageId: b.messageId,
 				pinned: b.pinned,
 				minimized: b.minimized,
-				title: b.title
+				title: b.title,
+				...(b.state ? { state: b.state } : {})
 			})),
 			layout: canvasStore.layout,
 			focusBlockId: canvasStore.focusBlockId,
@@ -986,7 +994,8 @@
 						: null,
 				title: b.title ?? null,
 				p: b.pinned,
-				m: b.minimized
+				m: b.minimized,
+				s: b.state ?? null
 			}))
 		});
 	}
@@ -1640,8 +1649,28 @@
 		// confirmed action's continuation retry state.
 		if (cmd && !cmd.chatText) {
 			inputMessage = '';
-			if (cmd.action === 'clear-canvas') canvasStore.clearAll();
-			else if (cmd.action === 'pin-focused') {
+			if (cmd.action === 'clear-canvas') {
+				// Unpinned blocks with typed-in state (checklists, notes) are not recoverable.
+				const losing = canvasStore.blocks.filter((b) => !b.pinned && hasUserState(b.state)).length;
+				if (
+					losing === 0 ||
+					window.confirm(
+						`Clearing the canvas discards notes and checklist progress in ${losing} unpinned view${losing === 1 ? '' : 's'}. Pin them to keep them. Clear anyway?`
+					)
+				)
+					canvasStore.clearAll();
+			} else if (cmd.action === 'compare') {
+				const typed = parseCompareIds(text.trim().slice(cmd.name.length));
+				const ids = typed.length > 0 ? typed : compareSelection.items.map((item) => item.id);
+				void loadCompareBrief(ids).then((result) => {
+					canvasStore.dispatch({
+						type: 'add',
+						block: result.block,
+						messageId: '',
+						title: result.ok ? 'Sourcing brief' : undefined
+					});
+				});
+			} else if (cmd.action === 'pin-focused') {
 				const fid = canvasStore.focusBlockId;
 				if (fid) canvasStore.dispatch({ type: 'pin', blockId: fid });
 			} else if (cmd.action === 'unpin-focused') {
