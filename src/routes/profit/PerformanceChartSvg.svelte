@@ -337,8 +337,8 @@
 <rect
 	x={0}
 	y={0}
-	width={$width}
-	height={$height}
+	width={Math.max(0, $width)}
+	height={Math.max(0, $height)}
 	fill="transparent"
 	style="cursor: crosshair;"
 	onmousemove={handleMouseMove}
