@@ -112,7 +112,7 @@ upstream.listen(0, '127.0.0.1', async () => {
 	});
 	const app = await vite({
 		envFile: false,
-		server: { host: '127.0.0.1', strictPort: true, port: 5187 }
+		server: { hmr: false, watch: null, host: '127.0.0.1', strictPort: true, port: 5187 }
 	});
 	await app.listen();
 });
