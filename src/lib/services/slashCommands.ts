@@ -27,11 +27,6 @@ export const SLASH_COMMANDS: SlashCommand[] = [
 		chatText: 'Search the coffee catalog for interesting coffees that are currently in stock.'
 	},
 	{
-		name: '/compare',
-		description: 'Compare items on the canvas',
-		chatText: 'Compare the items currently on the canvas and help me decide.'
-	},
-	{
 		name: '/profit',
 		description: 'Show profit and sales summary',
 		chatText: 'Give me a summary of my recent sales and profit margins.',

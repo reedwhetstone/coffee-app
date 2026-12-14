@@ -18,3 +18,13 @@ describe('slashCommands access filtering', () => {
 		expect(matchSlashCommand('/roast', false)).toBeNull();
 	});
 });
+
+it('routes compare to the local sourcing brief with typed ids or tray selection', () => {
+	for (const input of ['/compare', '/compare 1 2']) {
+		const command = matchSlashCommand(input, false);
+		expect(command?.action).toBe('compare');
+		expect(command?.chatText).toBeUndefined();
+	}
+	const names = getSlashCompletions('/', true).map((command) => command.name);
+	expect(new Set(names).size).toBe(names.length);
+});

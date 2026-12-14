@@ -24,26 +24,21 @@ For static validation (`pnpm check --fail-on-warnings`), require:
 - `ACCOUNT_DELETION_REAUTH_PRIVATE_KEYS`
 - `ACCOUNT_DELETION_REAUTH_ACTIVE_KID`
 
-For E2E (`pnpm test:e2e`), also require:
-
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `E2E_TEST_EMAIL`
-- `E2E_TEST_USER_ID`
-- `PLAYWRIGHT_BASE_URL` (optional, defaults to localhost)
-- `E2E_EMPTY_BATCH_CLEANUP` (optional). The teardown removes the empty roast batches created during the run. `all` also removes the empty batches earlier runs left on the test account.
+Browser journeys use a fresh loopback SvelteKit server and synthetic identities, without a test account, service key, or external base URL. Install Chromium with `pnpm exec playwright install chromium` or set `PLAYWRIGHT_CHROME_CHANNEL=chrome` for installed Chrome. Run `pnpm test:e2e` or select `--project=public` or `--project=member`. See [the test boundary](../tests/e2e/README.md).
 
 Repo-local helpers:
 
 ```bash
 pnpm worktree:bootstrap   # copy example env files and print required keys
+pnpm worktree:bootstrap --link-env [primary-checkout]   # symlink .env and .env.test from the primary checkout (never overwrites)
 pnpm env:check            # verify static validation env values
-pnpm env:check:e2e        # verify E2E-specific env values
+pnpm env:check:e2e        # show browser prerequisites
 ```
 
 Rules:
 
 - Placeholder values may unblock static validation, but they do not prove runtime or E2E behavior.
-- Do not auto-copy secrets from outside the repo into a worktree.
+- Do not auto-copy secrets from outside the repo into a worktree. `--link-env` is the explicit, opt-in exception for managed worktrees: it symlinks (not copies) the primary checkout's git-ignored `.env` and `.env.test`.
 - Do not describe this helper as a fix for detached-worktree module-resolution or stale temp-path install bugs. That is a separate reliability issue.
 
 Reporting guidance:

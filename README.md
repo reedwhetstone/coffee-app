@@ -157,14 +157,7 @@ browser state only, never an account-bound accepted or completion cookie.
 
 ### Worktree-friendly local validation
 
-`pnpm check` and `pnpm test` expect repo-local environment files when you run the app from a fresh worktree. Before validating in a new checkout:
-
-```bash
-cp .env.example .env
-cp .env.test.example .env.test
-```
-
-Then fill in the required Supabase and test-account values. The Playwright and Vitest setup load `.env` and `.env.test` from the current repo root, so copying these files into each worktree avoids missing-export and wrong-path failures.
+See [local validation](notes/LOCAL_VALIDATION.md) for static checks. Unit and browser tests do not require a credential file.
 
 ## Repo map
 
@@ -233,19 +226,14 @@ For static validation (`pnpm check --fail-on-warnings`), provide these repo-loca
 - `ACCOUNT_DELETION_REAUTH_PRIVATE_KEYS`
 - `ACCOUNT_DELETION_REAUTH_ACTIVE_KID`
 
-For E2E (`pnpm test:e2e`), also provide:
-
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `E2E_TEST_EMAIL`
-- `E2E_TEST_USER_ID`
-- `PLAYWRIGHT_BASE_URL` (optional, defaults to localhost)
+Browser journeys use a fresh loopback SvelteKit server and synthetic identities, without a test account, service key, or external base URL. Install Chromium with `pnpm exec playwright install chromium` or set `PLAYWRIGHT_CHROME_CHANNEL=chrome` for installed Chrome. Run `pnpm test:e2e` or select `--project=public` or `--project=member`. See [the test boundary](tests/e2e/README.md).
 
 Helpful commands:
 
 ```bash
 pnpm worktree:bootstrap   # copy example env files into a fresh worktree and print required keys
 pnpm env:check            # verify static validation env values
-pnpm env:check:e2e        # verify E2E-specific env values
+pnpm env:check:e2e        # show browser prerequisites
 ```
 
 Notes:

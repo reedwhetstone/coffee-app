@@ -12,8 +12,6 @@ const STATIC_VALIDATION_VARS = [
 	'ACCOUNT_DELETION_REAUTH_ACTIVE_KID'
 ];
 
-const E2E_ONLY_VARS = ['SUPABASE_SERVICE_ROLE_KEY', 'E2E_TEST_EMAIL', 'E2E_TEST_USER_ID'];
-const OPTIONAL_E2E_VARS = ['PLAYWRIGHT_BASE_URL'];
 const EXAMPLE_KEYS = ['.env', '.env.local', '.env.test', '.env.test.example'];
 
 function parseEnvFile(filePath) {
@@ -64,11 +62,16 @@ function getMode(argv) {
 
 const repoRoot = process.cwd();
 const mode = getMode(process.argv);
+if (mode === 'e2e') {
+	console.log(
+		'No credentials required. Install Chromium with pnpm exec playwright install chromium or set PLAYWRIGHT_CHROME_CHANNEL=chrome.'
+	);
+	process.exit(0);
+}
 const repoEnv = readRepoEnv(repoRoot);
 const combinedEnv = { ...repoEnv, ...process.env };
 
-const requiredVars =
-	mode === 'e2e' ? [...STATIC_VALIDATION_VARS, ...E2E_ONLY_VARS] : STATIC_VALIDATION_VARS;
+const requiredVars = STATIC_VALIDATION_VARS;
 const missingVars = requiredVars.filter((key) => {
 	const value = combinedEnv[key];
 	return value === undefined || value === '';
@@ -83,10 +86,6 @@ console.log(`Env contract mode: ${mode}`);
 console.log(`Checked repo: ${repoRoot}`);
 console.log(`Env files inspected: ${discoveredFiles.length ? discoveredFiles.join(', ') : 'none'}`);
 console.log(`Required vars (${requiredVars.length}): ${requiredVars.join(', ')}`);
-
-if (mode === 'e2e') {
-	console.log(`Optional vars: ${OPTIONAL_E2E_VARS.join(', ')}`);
-}
 
 if (satisfiedFromRepoFiles.length) {
 	console.log(`Satisfied via repo-local env files: ${satisfiedFromRepoFiles.join(', ')}`);
