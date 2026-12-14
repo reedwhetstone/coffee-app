@@ -18,16 +18,6 @@ CHECK_VARS=(
   ACCOUNT_DELETION_REAUTH_ACTIVE_KID
 )
 
-E2E_VARS=(
-  SUPABASE_SERVICE_ROLE_KEY
-  E2E_TEST_EMAIL
-  E2E_TEST_USER_ID
-)
-
-OPTIONAL_E2E_VARS=(
-  PLAYWRIGHT_BASE_URL
-)
-
 print_file_status() {
   local file="$1"
   if [[ -f "$file" ]]; then
@@ -39,7 +29,7 @@ print_file_status() {
 
 # Opt-in: `pnpm worktree:bootstrap --link-env [primary-checkout]` symlinks .env and .env.test
 # from the primary checkout (default: first entry of `git worktree list`) so a fresh worktree
-# can run `pnpm check` and `pnpm test:e2e`. Symlinks keep one copy of the secrets; both
+# can run `pnpm check` without copying settings. Symlinks keep one copy of the secrets; both
 # files are git-ignored. Existing files are never overwritten.
 if [[ "${1:-}" == "--link-env" ]]; then
   PRIMARY="${2:-$(git worktree list --porcelain | awk '/^worktree /{print substr($0,10); exit}')}"
@@ -86,14 +76,7 @@ for key in "${CHECK_VARS[@]}"; do
   printf '    - %s\n' "$key"
 done
 
-printf '\n  pnpm test:e2e additionally requires:\n'
-for key in "${E2E_VARS[@]}"; do
-  printf '    - %s\n' "$key"
-done
-for key in "${OPTIONAL_E2E_VARS[@]}"; do
-  printf '    - %s (optional, defaults to localhost)\n' "$key"
-done
-
+printf '  pnpm test:e2e requires Chromium but no credentials.\n'
 printf '\nReporting guidance\n'
 printf '  Use one of: VALIDATION_PASS, VALIDATION_FAIL, VALIDATION_BLOCKED_ENV, VALIDATION_BLOCKED_SERVICE, VALIDATION_CI_PENDING\n'
 
@@ -105,6 +88,6 @@ printf '  - This helper does not copy secrets from outside the repo. Fill values
 printf '  - This does not solve detached-worktree module-resolution or stale temp-path install issues.\n'
 
 printf '\nSuggested next steps\n'
-printf '  1. Fill repo-local env files (.env, .env.local, and optionally .env.test).\n'
+printf '  1. Fill repo-local env files (.env, .env.local, as needed).\n'
 printf '  2. Run node scripts/check-env-contract.mjs check before pnpm check --fail-on-warnings.\n'
 printf '  3. Run node scripts/check-env-contract.mjs e2e before pnpm test:e2e.\n'
