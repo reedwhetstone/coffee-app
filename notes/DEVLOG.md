@@ -10,7 +10,9 @@
 **Canonical repo:** `coffee-app`
 
 **Canonical path:** `notes/DEVLOG.md`
-**Last reconciled:** 2026-08-29
+**Last full reconciliation:** 2026-08-29
+
+**Distribution priorities updated:** 2026-12-14
 
 ## How to use this backlog
 
@@ -83,18 +85,26 @@
 
 ## P1: Build the distribution and revenue engine
 
-- [ ] **Complete the Market Brief email delivery handoff.** The public reader,
-      edition 002, subscription journey, deterministic email projection, Parchment
-      delivery lifecycle, and weekly review-PR workflow are live. First bind email
-      deployment identity to the immutable build and verify the packaged artifact
-      ([production identity slice](market-brief/production-identity-plan.md)); live
-      metadata is currently absent and private deployment diagnosis remains open.
-      Then add the remaining
-      coffee-app production-success trigger so one deployed immutable edition creates
-      or replays one unsent Parchment-owned provider draft. Prove the first production
-      canary, including delivered-path verification that no-login unsubscribe and
-      provider suppression exclude recipients, keep human approval as the only send
-      gate, and measure only provider-confirmed delivery events.
+Follow the [company-of-one strategy](big-ideas/2026-12-14-company-of-one.md).
+These two pilots are independent. Neither changes P0 integrity requirements.
+
+- [ ] **Reduce the cost of reviewing scraper repairs.** OpenClaw operations owns
+      daily evidence triage, immediate handling of material failures, weekly
+      grouping by shared proof and rollback, and one review brief per outcome.
+      Compare review effort, recovery time, coverage and regressions with the
+      preceding period. No implementation quotas or changes to merge authority.
+- [ ] **Test discovery through the cost of a roasted pound.** Start from the
+      [acquisition audit](marketing-audits/2026-12-14-discovery.md). Repair
+      docs metadata, review sitemap exclusions, and reconcile analytics disclosure
+      with actual behavior before linking events. Verify measurement before
+      interpreting traffic. Ship a public green-to-roasted cost calculator with a live-offer handoff, scoped
+      aggregate measurement and a minimal admin readout. Do not collect private
+      calculator inputs. Review four usable weeks before expanding to related
+      origin, supplier or process views. No broad admin rebuild prerequisite.
+- [ ] **Derive a weekly web panel only from proven views.** Require reproducible
+      comparisons, adequate coverage, freshness and a defensible movement. Replay
+      missing-supplier, changing-mix and quiet weeks. Withhold unsupported claims.
+      Leave the existing protected lot comparison and paid workflows intact.
 
 - [ ] **Launch the approved self-serve repricing.** Offer Mallard Studio at $3/month,
       Parchment Intelligence at $5/month, and both products in one subscription at
@@ -108,14 +118,10 @@
       catalog revisions for webhook replay and ship through coordinated backend then
       storefront release gates.
 
-- [ ] **Make the blog a recurring publication system.** Establish a minimum
-      weekly cadence with one canonical queue from idea to sourced outline, draft,
-      Reed-voice review, image, links, metadata, publish, email, and performance
-      review. Resolve the current open PR queue before creating more drafts: refresh
-      or close stale PRs #287, #358, and #369. Market Brief is the weekly market-
-      reporting format inside this same publication system; essays carry deeper
-      product, market, API, and agentic arguments. Sources: `notes/blog/ideas.md`,
-      `notes/blog/source-map.md`, and `notes/BLOG_STRATEGY.md`.
+- [ ] **Publish when the evidence warrants it.** Use the [blog strategy](BLOG_STRATEGY.md)
+      and existing review path for original, sourced pieces. Reconcile in-flight
+      drafts before opening more. No minimum publishing volume or social posting
+      requirement. Retain existing reader and subscription commitments.
 
 - [ ] **Close the full public conversion loop.** Connect catalog, analytics,
       Market Index, Market Brief, blog, email, subscription, and checkout with
@@ -123,6 +129,21 @@
       metadata, structured data, shared URLs, event naming, and post-purchase return
       paths. Use real funnel data to prioritize the next conversion fix instead of
       accumulating generic landing-page work.
+
+- [ ] **Conditional: resume additional Market Brief email delivery work only after
+      reviewing the web pilot and confirming demand for delivery.** Preserve existing
+      obligations, consent and suppression regardless of the pilot. The public reader,
+      edition 002, subscription journey, deterministic email projection, Parchment
+      delivery lifecycle, and weekly review-PR workflow are live. First bind email
+      deployment identity to the immutable build and verify the packaged artifact
+      ([production identity slice](market-brief/production-identity-plan.md)); live
+      metadata is currently absent and private deployment diagnosis remains open.
+      Then add the remaining
+      coffee-app production-success trigger so one deployed immutable edition creates
+      or replays one unsent Parchment-owned provider draft. Prove the first production
+      canary, including delivered-path verification that no-login unsubscribe and
+      provider suppression exclude recipients, keep human approval as the only send
+      gate, and measure only provider-confirmed delivery events.
 
 ## P1: Build the market knowledge and decision layer
 
