@@ -31,6 +31,10 @@ If the goal is to understand the current product direction, implementation contr
 12. `implementation-plans/2026-09-11-cherry-agent-overhaul.md`
     - Proposed Cherry AI overhaul: live activity, useful inline evidence, grounded references, and a connected workspace
 
+## Strategy proposals
+
+- [Purveyors as a company of one](big-ideas/2026-12-14-company-of-one.md): public tools for discovery, evidence-based automation and review by outcome. Proposed, not an active backlog.
+
 ## Current directories
 
 - `DEVLOG.md`
