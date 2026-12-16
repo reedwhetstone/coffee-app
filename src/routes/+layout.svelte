@@ -16,6 +16,8 @@
 		shouldShowClientRouteSkeleton
 	} from '$lib/components/layout/routeSkeletons';
 	import { analyticsChoice, observeChoice } from '$lib/stores/cookieConsent';
+	import { afterNavigate } from '$app/navigation';
+	import * as journey from '$lib/analytics/costJourney';
 	import { startAnalytics } from '$lib/optionalAnalytics';
 	import { onMount, setContext } from 'svelte';
 	import { page, navigating } from '$app/stores';
@@ -112,6 +114,16 @@
 	let isStandaloneShell = $derived(usesStandaloneShell(pathname));
 
 	let preferencesReady = $state(false);
+	afterNavigate((nav) =>
+		journey.navigated(
+			nav.from?.url.pathname,
+			nav.to?.url.pathname ?? '',
+			nav.type === 'link' ? nav.event : undefined
+		)
+	);
+	$effect(() => {
+		journey.eligibility($analyticsChoice === 'allowed' && data.auth.role !== 'admin');
+	});
 	onMount(() => {
 		const unsubscribe = observeChoice();
 		preferencesReady = true;
@@ -178,6 +190,7 @@
 	}
 </script>
 
+<svelte:document onvisibilitychange={journey.landing} />
 <svelte:window onkeydown={handleGlobalKeydown} />
 
 <NavigationProgress active={Boolean($navigating)} />

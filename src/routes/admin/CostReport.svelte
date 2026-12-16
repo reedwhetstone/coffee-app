@@ -1,0 +1,96 @@
+<script lang="ts">
+	import type { CostReport } from '$lib/server/costReport';
+	let { report }: { report: CostReport } = $props();
+	const labels = [
+		'Calculator visits',
+		'First edits',
+		'Valid estimates',
+		'Catalog clicks',
+		'In-stock offers opened'
+	];
+	const channels = ['Direct or no referrer', 'Search', 'Other sites', 'Purveyors', 'Unknown'];
+	const messages = {
+		disconnected: 'Analytics access is not connected. Counts are unknown.',
+		unavailable: 'Could not read analytics. Counts are unknown.',
+		empty: 'No events returned. Check collection before interpreting this as no demand.',
+		stale: 'No events from the last two days shown. Check collection before drawing conclusions.',
+		inconsistent:
+			'Some steps exceed the previous count. Rates are hidden because events may be missing.',
+		partial: 'Some days could not be read. Counts cover available days only.',
+		ready: ''
+	};
+</script>
+
+<section
+	class="rounded-xl bg-surface-panel p-5 text-ink ring-1 ring-line sm:p-6"
+	aria-labelledby="discovery"
+>
+	<div class="flex flex-wrap items-start justify-between gap-3">
+		<div>
+			<h2 class="font-serif text-2xl" id="discovery">Do calculator visits lead to live offers?</h2>
+			<p class="mt-1 text-sm text-muted">
+				{report.first} to {report.last} UTC · Visits grouped by start date
+			</p>
+		</div>
+		<a
+			class="text-sm font-semibold underline underline-offset-4"
+			href="https://vercel.com/reedwhetstones-projects/coffee-app/analytics">Vercel Web Analytics</a
+		>
+	</div>
+	{#if messages[report.status]}<p class="mt-4 rounded-lg bg-surface-canvas p-3 text-sm">
+			{messages[report.status]}
+		</p>{/if}
+	{#if 'totals' in report}
+		<dl class="my-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+			{#each labels as label, i}<div>
+					<dt class="text-sm text-muted">{label}</dt>
+					<dd class="text-2xl font-semibold tabular-nums">{report.totals[i]}</dd>
+				</div>{/each}
+		</dl>
+		{#if report.status === 'ready'}
+			<dl class="grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
+				{#each [['Edits with estimates', 2, 1], ['Estimates leading to offers', 4, 2], ['Visits leading to offers', 4, 0]] as [label, n, d]}
+					{@const numerator = report.totals[Number(n)]}
+					{@const denominator = report.totals[Number(d)]}
+					<div>
+						<dt class="text-sm text-muted">{label}</dt>
+						<dd class="font-semibold">
+							{denominator
+								? ((numerator / denominator) * 100).toFixed(1) +
+									'% (' +
+									numerator +
+									' of ' +
+									denominator +
+									')'
+								: 'Not enough data'}
+						</dd>
+					</div>
+				{/each}
+			</dl>
+		{/if}
+		{#if report.latest}
+			<details class="mt-4 text-sm">
+				<summary class="cursor-pointer font-semibold">Traffic sources</summary>
+				{#each channels as channel, i}
+					<div class="mt-2 flex flex-wrap justify-between gap-1">
+						<span>{channel}</span><span class="tabular-nums"
+							>{report.bySource[i][0]} visits · {report.bySource[i][2]} estimates · {report
+								.bySource[i][4]} offers</span
+						>
+					</div>
+				{/each}
+			</details>
+		{/if}
+		<p class="mt-4 text-xs text-muted">
+			{report.daysRead}/7 days read.{report.latest
+				? ' Latest start date with events: ' + report.latest + '.'
+				: ''}
+			{report.missing.length ? 'Missing: ' + report.missing.join(', ') : ''}
+		</p>
+	{/if}
+	<p class="mt-4 text-xs leading-relaxed text-muted">
+		Checked {report.checked.slice(0, 16).replace('T', ' ')} UTC. Opted-in visits only, not unique people.
+		Each step counts once in order within 30 minutes in one tab. Reloads start over. Admins and detected
+		automation are excluded. Blocked or delayed events can reduce counts.
+	</p>
+</section>

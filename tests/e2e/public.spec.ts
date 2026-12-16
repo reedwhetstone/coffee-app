@@ -198,3 +198,53 @@ test('bag cost follows the coffee quote, not a second coffee entry', async ({ pa
 	await expect(bag).not.toContainText('Total cost per bag');
 	await expect(bag).not.toContainText('$10.00');
 });
+
+test('only an opted-in edit and catalog handoff count a visible stocked offer', async ({
+	page
+}) => {
+	// Exercise the real SDK boundary locally, without sending a single test event to Vercel.
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'webdriver', { get: () => false });
+		Object.defineProperty(navigator, 'userAgent', { get: () => 'Chrome/152' });
+		const events: unknown[] = [];
+		Object.assign(window, {
+			events,
+			va: (kind: string, event: unknown) => {
+				if (kind === 'event') events.push(event);
+			}
+		});
+	});
+	const events = () =>
+		page.evaluate(() =>
+			(window as unknown as { events: { name: string; data: unknown }[] }).events.filter((e) =>
+				e.name.startsWith('roast_cost_')
+			)
+		);
+	const names = async () => (await events()).map((x) => x.name);
+	const expected = ['landing', 'edit', 'result', 'catalog', 'offer'].map(
+		(stage) => 'roast_cost_v1_direct_' + stage
+	);
+	await page.goto('/tools/green-to-roasted-cost');
+	const freight = page.getByLabel('Total shipping');
+	await freight.fill('9843.21');
+	expect(await names()).toEqual([]);
+	await page.getByRole('button', { name: 'Allow analytics' }).click();
+	await expect.poll(names).toEqual(expected.slice(0, 1));
+	await freight.fill('-1');
+	await expect.poll(names).toEqual(expected.slice(0, 2));
+	await freight.fill('9843.21');
+	await freight.fill('11');
+	await expect.poll(names).toEqual(expected.slice(0, 3));
+	await page.getByRole('link', { name: 'Browse live offers' }).click();
+	const offer = page.getByRole('button', { name: 'View details for Brazil Lot' });
+	await offer.hover();
+	await expect.poll(names).toEqual(expected.slice(0, 4));
+	await offer.click();
+	await expect(page.getByRole('tab', { name: 'Pricing' })).toBeVisible();
+	await expect.poll(names).toEqual(expected);
+	for (const event of await events())
+		expect(event.data).toEqual({ cohort: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+	await page.goBack();
+	await expect(page.getByLabel('Total shipping')).toBeVisible();
+	expect(await names()).toEqual(expected);
+});

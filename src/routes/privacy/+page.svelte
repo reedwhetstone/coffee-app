@@ -119,8 +119,11 @@
 			<p class="mb-4 text-muted">
 				We use essential cookies for sign-in and account security. If you allow optional analytics,
 				Vercel Web Analytics and Speed Insights measure page visits, feature use and site
-				performance. You can use Purveyors without allowing analytics. We save your choice in this
-				browser’s local storage. You can change it here at any time.
+				performance. For up to 30 minutes in the same tab, we measure whether calculator visits lead
+				to an edit, a valid estimate, a catalog click and an in-stock offer view. We report the
+				starting day and traffic category, not your calculator inputs, results or a journey ID. You
+				can use Purveyors without allowing analytics. We save your choice in this browser’s local
+				storage. You can change it here at any time.
 			</p>
 			<p aria-live="polite" class="mb-2 text-ink">
 				Optional analytics: {$analyticsChoice === 'allowed' ? 'on' : 'off'}

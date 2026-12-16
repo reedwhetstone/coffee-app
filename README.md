@@ -185,6 +185,10 @@ The calculator, catalog Pricing tab and inventory Analytics tab share a local ba
 
 Visitor measurement is optional. Route custom events through `$lib/optionalAnalytics`, not directly through the Vercel SDK. Analytics and Speed Insights require an explicit opt-in. Visitors can revise that choice at [Privacy settings](https://www.purveyors.io/privacy#analytics). Counts from these tools represent opted-in traffic, not everyone using the site.
 
+The admin calculator report reads seven closed UTC start dates via [Vercel Web Analytics](https://vercel.com/docs/rest-api/web-analytics/aggregates-custom-events). Production needs [custom event support](https://vercel.com/docs/analytics/custom-events) and a server-only credential with analytics read access for `reedwhetstones-projects/coffee-app` in `VERCEL_ANALYTICS_READ_TOKEN`. Never use a public variable, browser token, or unrestricted personal credential. Verify access and the aggregate response against the project's Events panel before relying on this report. An unavailable source is not evidence of low demand.
+
+Each `roast_cost_v1_<source>_<step>` event carries only the UTC start date (`cohort`). The browser advances in order once per step within 30 minutes of a visible, consented landing. The example alone is not an edit. Opening details counts only after the calculator link actually takes the visitor to the catalog. There is no user or quote identifier. A reload starts over; blocked events can undercount. The dashboard estimates progression, not unique users, purchases or later returns.
+
 ### Internal routes should stay honest about scope
 
 Many `/api/*` routes are important, but they are platform routes, not broad public API promises. When documenting them, call out the exact auth model and stability level. Examples:
