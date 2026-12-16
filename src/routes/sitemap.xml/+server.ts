@@ -73,6 +73,12 @@ export const GET: RequestHandler = async ({ url }) => {
 		<priority>0.7</priority>
 	</url>
 
+	<url>
+		<loc>${baseUrl}/tools/green-to-roasted-cost</loc>
+		<changefreq>monthly</changefreq>
+		<priority>0.7</priority>
+	</url>
+
 	<!-- Cherry Evals and versioned public reports -->
 	<url>
 		<loc>${baseUrl}/evals</loc>

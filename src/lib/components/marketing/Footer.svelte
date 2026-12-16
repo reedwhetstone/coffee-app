@@ -61,6 +61,12 @@
 								</a>
 							</li>
 							<li>
+								<a
+									href="/tools/green-to-roasted-cost"
+									class="text-sm text-on-dark/70 hover:text-on-dark">Roasted cost calculator</a
+								>
+							</li>
+							<li>
 								<a href="/api" class="text-sm text-on-dark/70 hover:text-on-dark">
 									Parchment API
 								</a>

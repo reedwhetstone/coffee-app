@@ -344,6 +344,13 @@ async function main() {
 
 	const routeSpecs: RouteSpec[] = [
 		{ label: 'Homepage', path: '/', expectInSitemap: true },
+		{
+			label: 'Roasted coffee cost calculator',
+			path: '/tools/green-to-roasted-cost',
+			expectInSitemap: true,
+			expectInLlms: true,
+			expectStructuredData: true
+		},
 		{ label: 'Catalog', path: '/catalog', expectInSitemap: true, expectInLlms: true },
 		{ label: 'Analytics', path: '/analytics', expectInSitemap: true, expectInLlms: true },
 		{ label: 'Cherry Evals', path: '/evals', expectInSitemap: true, expectInLlms: true },

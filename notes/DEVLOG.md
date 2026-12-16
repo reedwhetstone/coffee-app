@@ -94,12 +94,10 @@ These two pilots are independent. Neither changes P0 integrity requirements.
       Compare review effort, recovery time, coverage and regressions with the
       preceding period. No implementation quotas or changes to merge authority.
 - [ ] **Test discovery through the cost of a roasted pound.** Start from the
-      [acquisition audit](marketing-audits/2026-12-14-discovery.md). Repair
-      docs metadata, review sitemap exclusions, and reconcile analytics disclosure
-      with actual behavior before linking events. Verify measurement before
-      interpreting traffic. Ship a public green-to-roasted cost calculator with a live-offer handoff, scoped
-      aggregate measurement and a minimal admin readout. Do not collect private
-      calculator inputs. Review four usable weeks before expanding to related
+      [acquisition audit](marketing-audits/2026-12-14-discovery.md). Verify
+      consented calculator-to-offer measurement and a minimal aggregate admin
+      readout. Distinguish catalog clicks from visible stocked offer details.
+      Do not collect calculator inputs or results. Review four usable weeks before expanding to related
       origin, supplier or process views. No broad admin rebuild prerequisite.
 - [ ] **Derive a weekly web panel only from proven views.** Require reproducible
       comparisons, adequate coverage, freshness and a defensible movement. Replay

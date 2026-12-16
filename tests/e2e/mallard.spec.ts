@@ -31,9 +31,18 @@ test('roaster can record a roast against a portfolio coffee', async ({ page }) =
 		(response) =>
 			response.url().includes('/api/roast-profiles') && response.request().method() === 'POST'
 	);
-	await page.getByRole('button', { name: 'Create Roast Profile' }).click();
-	const response = await saved;
+	// Saving selects the new roast. Leaving for inventory too early aborts its chart reads.
+	const [response, chart, settings] = await Promise.all([
+		saved,
+		page.waitForResponse('**/api/roast-chart-data?*'),
+		page.waitForResponse('**/api/roast-chart-settings?*'),
+		page.getByRole('button', { name: 'Create Roast Profile' }).click()
+	]);
 	expect(response.ok(), await response.text()).toBeTruthy();
+	for (const read of [chart, settings]) {
+		expect(read.ok(), read.url()).toBeTruthy();
+		expect(await read.finished(), read.url()).toBeNull();
+	}
 	await expect(form).toBeHidden();
 	await expect(page.getByText(/E2E Evening Roast.*24.*13/).first()).toBeVisible();
 	await page.goto('/beans');
@@ -57,4 +66,24 @@ test('roaster can record a sale against an inventory coffee', async ({ page }) =
 	await expect(form).toBeHidden({ timeout: 10_000 });
 	await expect(page.getByRole('heading', { name: 'Profit cockpit' })).toBeVisible();
 	await expect(page.getByText('37.5%', { exact: true }).first()).toBeVisible();
+});
+
+test('inventory analytics uses the purchase and measured roast yield without writing sales', async ({
+	page
+}) => {
+	const writes: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() !== 'GET' && r.url().includes('/api/')) writes.push(r.url());
+	});
+	await page.goto('/beans?coffee=81001&tab=analytics');
+	const cost = page.getByRole('region', { name: 'Roasted cost' });
+	await expect(cost).toContainText('18.75%');
+	await expect(cost).toContainText('$12.31');
+	await page.getByLabel('Roast loss (%)').fill('0');
+	await expect(cost).toContainText('$10.00');
+	await page.getByRole('button', { name: 'Use recorded loss' }).click();
+	await expect(cost).toContainText('$12.31');
+	await page.getByLabel('Sell price / bag ($)').fill('6');
+	await expect(cost).toContainText('-53.8%');
+	expect(writes).toEqual([]);
 });

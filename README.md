@@ -21,18 +21,19 @@ Coffee-app consumes Parchment-owned Cherry Runtime through an unbuffered, sessio
 
 ### Public
 
-| Route          | Description                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------ |
-| `/`            | Marketing landing page                                                                     |
-| `/catalog`     | Green coffee catalog with filters and live pricing                                         |
-| `/analytics`   | Market intelligence: public overview charts plus gated Parchment Intelligence modules      |
-| `/evals`       | Cherry Evals: domain benchmarks for green coffee, sensory analysis, sourcing, and roasting |
-| `/api`         | API product page: plans, pricing, and quick start                                          |
-| `/docs`        | Unified documentation for API and CLI                                                      |
-| `/blog`        | Coffee content and platform updates                                                        |
-| `/fieldnotes`  | Purveyors Fieldnotes newsletter and account-backed email signup                            |
-| `/market-wire` | Compatibility route for Fieldnotes and historical Market Brief links                       |
-| `/bot`         | PurveyorsBot crawler identity, request policy, and operator contact                        |
+| Route                          | Description                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| `/`                            | Marketing landing page                                                                     |
+| `/catalog`                     | Green coffee catalog with filters and live pricing                                         |
+| `/tools/green-to-roasted-cost` | Local green coffee cost, shipping and roasted yield calculator                             |
+| `/analytics`                   | Market intelligence: public overview charts plus gated Parchment Intelligence modules      |
+| `/evals`                       | Cherry Evals: domain benchmarks for green coffee, sensory analysis, sourcing, and roasting |
+| `/api`                         | API product page: plans, pricing, and quick start                                          |
+| `/docs`                        | Unified documentation for API and CLI                                                      |
+| `/blog`                        | Coffee content and platform updates                                                        |
+| `/fieldnotes`                  | Purveyors Fieldnotes newsletter and account-backed email signup                            |
+| `/market-wire`                 | Compatibility route for Fieldnotes and historical Market Brief links                       |
+| `/bot`                         | PurveyorsBot crawler identity, request policy, and operator contact                        |
 
 ### Authenticated
 
@@ -179,6 +180,8 @@ supabase/                   Supabase-related config and helpers
 The repo is no longer just a logged-in roast tracker. Public catalog discovery and live analytics are central parts of the platform story. Keep README, `/api`, `/docs`, `/api-dashboard`, and product copy aligned with that reality.
 
 For public docs, return metadata through the shared docs loader helper and keep the Markdown alternate in the page. The sitemap lists public content, not sign-in, checkout success, or cookie troubleshooting screens.
+
+The calculator, catalog Pricing tab and inventory Analytics tab share a local bag margin model. Catalog scenarios use the selected weight’s eligible price tier; inventory scenarios use the recorded purchase and weighted loss from valid input/output pairs. Assumed selling prices, roasting costs and packaging are not recorded sales or net profit. Scenario inputs are not persisted or included in analytics.
 
 Visitor measurement is optional. Route custom events through `$lib/optionalAnalytics`, not directly through the Vercel SDK. Analytics and Speed Insights require an explicit opt-in. Visitors can revise that choice at [Privacy settings](https://www.purveyors.io/privacy#analytics). Counts from these tools represent opted-in traffic, not everyone using the site.
 
