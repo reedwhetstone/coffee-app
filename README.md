@@ -181,6 +181,8 @@ The repo is no longer just a logged-in roast tracker. Public catalog discovery a
 
 For public docs, return metadata through the shared docs loader helper and keep the Markdown alternate in the page. The sitemap lists public content, not sign-in, checkout success, or cookie troubleshooting screens.
 
+The calculator, catalog Pricing tab and inventory Analytics tab share a local bag margin model. Catalog scenarios use the selected weight’s eligible price tier; inventory scenarios use the recorded purchase and weighted loss from valid input/output pairs. Assumed selling prices, roasting costs and packaging are not recorded sales or net profit. Scenario inputs are not persisted or included in analytics.
+
 Visitor measurement is optional. Route custom events through `$lib/optionalAnalytics`, not directly through the Vercel SDK. Analytics and Speed Insights require an explicit opt-in. Visitors can revise that choice at [Privacy settings](https://www.purveyors.io/privacy#analytics). Counts from these tools represent opted-in traffic, not everyone using the site.
 
 ### Internal routes should stay honest about scope

@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { estimateRoastedCost, type RoastQuote, type QuoteBasis } from '$lib/utils/roastedCost';
+	import BagMargin from '$lib/components/economics/BagMargin.svelte';
+	import {
+		usd as dollars,
+		estimateRoastedCost,
+		type RoastQuote,
+		type QuoteBasis
+	} from '$lib/utils/roastedCost';
 	import { onMount } from 'svelte';
 	const example: RoastQuote = {
 		weight: '10',
@@ -15,11 +21,8 @@
 	});
 	const estimate = $derived(estimateRoastedCost(quote));
 	const result = $derived(estimate.result);
-	const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
 	const weight = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
-	function dollars(value: number) {
-		return value > 0 && value < 0.005 ? '<$0.01' : money.format(value);
-	}
 	function changeBasis(basis: QuoteBasis) {
 		if (quote.basis === basis) return;
 		// Do not silently reinterpret a per-pound number as a lot quote.
@@ -170,6 +173,12 @@
 		</section>
 	</div>
 
+	<div class="mt-6">
+		<BagMargin
+			perLb={result?.perLb ?? null}
+			exclusion={result?.freight === null ? 'Before shipping.' : ''}
+		/>
+	</div>
 	<section
 		class="mt-6 flex flex-col justify-between gap-4 rounded-xl border border-line px-5 py-5 sm:flex-row sm:items-center sm:px-7"
 	>

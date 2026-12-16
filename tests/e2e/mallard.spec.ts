@@ -58,3 +58,23 @@ test('roaster can record a sale against an inventory coffee', async ({ page }) =
 	await expect(page.getByRole('heading', { name: 'Profit cockpit' })).toBeVisible();
 	await expect(page.getByText('37.5%', { exact: true }).first()).toBeVisible();
 });
+
+test('inventory analytics uses the purchase and measured roast yield without writing sales', async ({
+	page
+}) => {
+	const writes: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() !== 'GET' && r.url().includes('/api/')) writes.push(r.url());
+	});
+	await page.goto('/beans?coffee=81001&tab=analytics');
+	const cost = page.getByRole('region', { name: 'Roasted cost' });
+	await expect(cost).toContainText('18.75%');
+	await expect(cost).toContainText('$12.31');
+	await page.getByLabel('Roast loss (%)').fill('0');
+	await expect(cost).toContainText('$10.00');
+	await page.getByRole('button', { name: 'Use recorded loss' }).click();
+	await expect(cost).toContainText('$12.31');
+	await page.getByLabel('Sell price / bag ($)').fill('6');
+	await expect(cost).toContainText('-53.8%');
+	expect(writes).toEqual([]);
+});

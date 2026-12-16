@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LotEconomics from '$lib/components/economics/LotEconomics.svelte';
 	import { untrack, type Component, type Snippet } from 'svelte';
 	import { detailDialog } from '$lib/utils/detailDialog';
 	import { dismissOnOutsidePointer } from '$lib/utils/dismissOnOutsidePointer';
@@ -1107,6 +1108,25 @@
 									</div>
 								{/each}
 							</div>
+						{/if}
+						{#if priceTiers || (displayPrice !== null && Number.isFinite(displayPrice) && displayPrice > 0)}
+							{#key coffee.id}
+								<LotEconomics
+									source={{
+										kind: 'catalog',
+										tiers: priceTiers,
+										listed: displayPrice,
+										stocked: coffee.stocked
+									}}
+								/>
+							{/key}
+						{:else}
+							<p class="text-sm text-muted">
+								No price for this lot. <a
+									class="text-ink underline"
+									href="/tools/green-to-roasted-cost">Use a supplier quote instead</a
+								>
+							</p>
 						{/if}
 						{#if showPriceHistory}
 							<PriceHistorySparkline coffeeId={Number(coffee.id)} />

@@ -625,3 +625,26 @@ describe('catalog summary detail hydration', () => {
 		expect(screen.getByRole('dialog')).toBeTruthy();
 	});
 });
+
+it('recalculates coffee cost at quantity breaks without falling back below minimum', async () => {
+	render(CoffeeCard, {
+		coffee: createCoffee({
+			price_tiers: [
+				{ min_lbs: 5, price: 8.5 },
+				{ min_lbs: 10, price: 6 }
+			]
+		}),
+		parseTastingNotes
+	});
+	await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
+	await fireEvent.click(screen.getByRole('tab', { name: /pricing/i }));
+	const pounds = screen.getByLabelText('Order weight (lb)');
+	expect(screen.getByText('$10.00')).toBeTruthy();
+	await fireEvent.input(pounds, { target: { value: '4' } });
+	expect(screen.getByText('Minimum order: 5 lb.')).toBeTruthy();
+	expect(screen.queryByText('$10.00')).toBeNull();
+	await fireEvent.input(pounds, { target: { value: '10' } });
+	await fireEvent.input(screen.getByLabelText('Shipping ($)'), { target: { value: '8' } });
+	expect(screen.getByText('$8.00')).toBeTruthy();
+	expect(screen.getByText('66.7%')).toBeTruthy();
+});

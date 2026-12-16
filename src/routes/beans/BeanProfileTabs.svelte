@@ -469,7 +469,9 @@
 				rowMenu={(roast) => [...planNextRoastLink(roast), ...logSaleLink(roast)]}
 			/>
 		{:else if currentTab === 'analytics'}
-			<AnalyticsTab {selectedBean} />
+			{#key selectedBean.id}
+				<AnalyticsTab {selectedBean} {sharedView} {role} />
+			{/key}
 		{/if}
 	</div>
 

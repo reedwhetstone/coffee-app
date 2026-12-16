@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateRoastedCost, type RoastQuote } from './roastedCost';
+import { estimateBag, weightedLoss, estimateRoastedCost, type RoastQuote } from './roastedCost';
 
 const example: RoastQuote = { weight: '10', price: '6', basis: 'pound', freight: '8', loss: '15' };
 function calculate(changes: Partial<RoastQuote> = {}) {
@@ -42,5 +42,41 @@ describe('green to roasted coffee cost', () => {
 		const estimate = calculate({ [key]: value });
 		expect(estimate.result).toBeNull();
 		expect(estimate.errors).toHaveProperty(key);
+	});
+});
+
+describe('projected bag economics', () => {
+	const bag = { ounces: '12', sale: '18', roasting: '2', packaging: '0.5', target: '50' };
+	it('applies roasting by output weight and packaging once, and uses revenue for margin', () => {
+		const result = estimateBag(8, bag).result!;
+		expect(result.cost).toBe(8);
+		expect(result.contribution).toBe(10);
+		expect(result.margin).toBeCloseTo(55.55556);
+		expect(result.required).toBe(16);
+	});
+	it('rounds target prices up and preserves losses', () => {
+		const result = estimateBag(8, { ...bag, sale: '4', target: '40' }).result!;
+		expect(result.margin).toBe(-100);
+		expect(result.required).toBe(13.34);
+	});
+	it.each([
+		{ ounces: '0' },
+		{ target: '100' },
+		{ packaging: '-1' },
+		{ roasting: '' },
+		{ sale: '0' }
+	])('rejects invalid scenarios: %o', (change) =>
+		expect(estimateBag(8, { ...bag, ...change }).result).toBeNull()
+	);
+	it('weights loss by paired inputs only', () => {
+		const loss = weightedLoss([
+			{ oz_in: 16, oz_out: 12 },
+			{ oz_in: 32, oz_out: 28 },
+			{ oz_in: 8, oz_out: null },
+			{ oz_in: 1, oz_out: 2 }
+		]);
+		expect(loss.count).toBe(2);
+		expect(loss.percent).toBeCloseTo(16.66667);
+		expect(weightedLoss([]).percent).toBeNull();
 	});
 });

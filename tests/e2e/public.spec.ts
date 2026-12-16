@@ -142,3 +142,21 @@ test('roasted cost calculator: private local quote to stocked catalog', async ({
 	).toHaveAttribute('href', path);
 	expect(sent.join(' ')).not.toMatch(/1234\.56|146\.18/);
 });
+
+test('public catalog pricing uses the selected coffee and updates bag economics', async ({
+	page
+}) => {
+	await page.goto('/catalog');
+	await page.getByRole('button', { name: 'Essential only' }).click();
+	await page.getByRole('button', { name: 'View details for Brazil Lot' }).click();
+	await page.getByRole('tab', { name: 'Pricing' }).click();
+	const cost = page.getByRole('region', { name: 'Roasted cost' });
+	await expect(cost).toContainText('Before shipping');
+	await page.getByLabel('Order weight (lb)').fill('10');
+	await page.getByLabel('Shipping ($)').fill('15');
+	await expect(cost).toContainText('$10.00');
+	await page.getByLabel('Roast cost / lb out ($)').fill('2');
+	await page.getByLabel('Packaging / bag ($)').fill('1');
+	await page.getByLabel('Sell price / bag ($)').fill('20');
+	await expect(cost).toContainText('50.0%');
+});
