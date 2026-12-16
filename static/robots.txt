@@ -27,4 +27,4 @@ Allow: /llms-full.txt
 Allow: /sitemap.xml
 
 # Sitemap location
-Sitemap: /sitemap.xml
+Sitemap: https://www.purveyors.io/sitemap.xml

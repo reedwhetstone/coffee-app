@@ -131,35 +131,12 @@ ${docsEntries}
 		<priority>0.4</priority>
 	</url>
 
-	<!-- Authentication pages - Medium priority -->
-	<url>
-		<loc>${baseUrl}/auth</loc>
-		<lastmod>${currentDate}</lastmod>
-		<changefreq>monthly</changefreq>
-		<priority>0.6</priority>
-	</url>
-
 	<!-- Subscription pages - Medium priority -->
 	<url>
 		<loc>${baseUrl}/subscription</loc>
 		<lastmod>${currentDate}</lastmod>
 		<changefreq>monthly</changefreq>
 		<priority>0.6</priority>
-	</url>
-
-	<url>
-		<loc>${baseUrl}/subscription/success</loc>
-		<lastmod>${currentDate}</lastmod>
-		<changefreq>monthly</changefreq>
-		<priority>0.2</priority>
-	</url>
-
-	<!-- Cookie policy - Lower priority utility page -->
-	<url>
-		<loc>${baseUrl}/no-cookies</loc>
-		<lastmod>${currentDate}</lastmod>
-		<changefreq>yearly</changefreq>
-		<priority>0.2</priority>
 	</url>
 </urlset>`;
 

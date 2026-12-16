@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const track = vi.hoisted(() => vi.fn());
-vi.mock('@vercel/analytics/sveltekit', () => ({ track }));
+vi.mock('$lib/optionalAnalytics', () => ({ track }));
 
 const { changedFilterControls, filterControl, trackCatalogFilterEvent } = await import(
 	'./filterAnalytics'

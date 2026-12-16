@@ -1,70 +1,47 @@
-import { writable } from 'svelte/store';
-import { browser } from '$app/environment';
+import { get, writable } from 'svelte/store';
 
-export interface CookieConsentState {
-	hasConsented: boolean;
-	timestamp: number | null;
+// The old "cookie-consent" acknowledged essential cookies only.
+const key = 'purveyors:optional-analytics:v1';
+type Choice = 'allowed' | 'declined';
+const choice = writable<Choice | null>(null);
+export const analyticsChoice = { subscribe: choice.subscribe };
+export const analyticsAllowed = () => get(choice) === 'allowed';
+
+export function syncChoice() {
+	try {
+		const stored = localStorage.getItem(key);
+		choice.set(stored === 'allowed' || stored === 'declined' ? stored : null);
+	} catch {
+		choice.set('declined');
+	}
 }
 
-const STORAGE_KEY = 'cookie-consent';
-
-function createCookieConsentStore() {
-	// Initialize with default state
-	const defaultState: CookieConsentState = {
-		hasConsented: false,
-		timestamp: null
-	};
-
-	// Load from localStorage if available
-	const loadFromStorage = (): CookieConsentState => {
-		if (!browser) return defaultState;
-
-		try {
-			const stored = localStorage.getItem(STORAGE_KEY);
-			if (stored) {
-				const parsed = JSON.parse(stored);
-				// Validate the structure
-				if (typeof parsed.hasConsented === 'boolean') {
-					return parsed;
-				}
-			}
-		} catch (error) {
-			console.warn('Error loading cookie consent from localStorage:', error);
-		}
-		return defaultState;
-	};
-
-	const { subscribe, set } = writable<CookieConsentState>(loadFromStorage());
-
-	// Save to localStorage whenever state changes
-	const saveToStorage = (state: CookieConsentState) => {
-		if (!browser) return;
-
-		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-		} catch (error) {
-			console.warn('Error saving cookie consent to localStorage:', error);
-		}
-	};
-
-	return {
-		subscribe,
-		accept: () => {
-			const newState: CookieConsentState = {
-				hasConsented: true,
-				timestamp: Date.now()
-			};
-			set(newState);
-			saveToStorage(newState);
-		},
-		reset: () => {
-			const newState = defaultState;
-			set(newState);
-			saveToStorage(newState);
-		},
-		// Helper to check if consent is needed
-		needsConsent: (state: CookieConsentState) => !state.hasConsented
+export function observeChoice() {
+	syncChoice();
+	function update(event: StorageEvent) {
+		if (event.key === null || event.key === key) syncChoice();
+	}
+	window.addEventListener('storage', update);
+	window.addEventListener('pageshow', syncChoice);
+	return () => {
+		window.removeEventListener('storage', update);
+		window.removeEventListener('pageshow', syncChoice);
 	};
 }
 
-export const cookieConsent = createCookieConsentStore();
+export function chooseAnalytics(value: Choice): boolean {
+	try {
+		localStorage.setItem(key, value);
+		choice.set(value);
+		return true;
+	} catch {
+		// If storage is unavailable, don't enable analytics or assume a saved preference.
+		choice.set('declined');
+		try {
+			localStorage.removeItem(key);
+		} catch {
+			/* Storage may be inaccessible. */
+		}
+		return false;
+	}
+}

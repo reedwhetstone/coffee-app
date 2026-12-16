@@ -1,4 +1,4 @@
-import { track } from '@vercel/analytics/sveltekit';
+import { track } from '$lib/optionalAnalytics';
 
 export type ProfileStudioActivationEvent =
 	| 'artisan_file_accepted'

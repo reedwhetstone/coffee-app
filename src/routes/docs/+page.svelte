@@ -6,11 +6,6 @@
 </script>
 
 <svelte:head>
-	<title>Purveyors docs | Parchment API and Purveyors CLI</title>
-	<meta
-		name="description"
-		content="Purveyors documentation for product context, CLI workflows, and AI agent setup. Generated Parchment API docs live at api.purveyors.io/docs."
-	/>
 	<link rel="alternate" type="text/markdown" href="/docs.md" />
 </svelte:head>
 
