@@ -1,14 +1,14 @@
 # Purveyors as a company of one
 
-**Strategy proposal · December 14, 2026 · For review**
+**Adopted strategy · December 14, 2026 · Pilot scope**
 
-**Decision requested:** Make useful public coffee tools the primary way people find Purveyors. Operate the business through scheduled investigations that earn the right to implement changes. Give the founder decisions about outcomes, not a stream of tasks.
+**Decision:** Make useful public coffee tools the primary way people find Purveyors. Operate the business through scheduled investigations that earn the right to implement changes. Give the founder decisions about outcomes, not a stream of tasks.
 
 The constraint is roughly an hour a day, often less. The test is whether the founder can step away for two weeks and return to a functioning product, a trustworthy account of what changed and a manageable set of decisions. This is a design target, not a claim about current reliability. No social posting routine, standing team of agents or weekly editorial obligation should be necessary for growth.
 
 **First bets:** Change how scraper findings become work. In parallel, measure whether a public cost calculator leads roasters to live offers. Neither requires finishing a new admin dashboard first.
 
-This proposal does not change production, grant merge or publication authority, or activate jobs. The [product vision](../PRODUCT_VISION.md) owns direction and [DEVLOG](../DEVLOG.md) owns priority. The adoption section identifies what accepting this would change.
+Adoption alone does not change production, grant merge or publication authority, or activate jobs. The [product vision](../PRODUCT_VISION.md) owns direction and [DEVLOG](../DEVLOG.md) owns priority. The adoption section defines the pilot boundaries.
 
 ## Protect attention without rationing engineering
 
@@ -116,7 +116,7 @@ If the founder is away, continue authorized monitoring, testing and preparation.
 
 ## Adoption and boundaries
 
-If accepted, reconcile [DEVLOG](../DEVLOG.md) before implementation. Keep market integrity and freshness prerequisites. Move measurable public utility discovery ahead of additional newsletter delivery work, make weekly insights conditional on reliable comparisons, and reconcile the weekly publishing target with the [blog strategy](../BLOG_STRATEGY.md). Do not silently cancel existing commitments, scheduled jobs or in-flight work.
+Follow [DEVLOG](../DEVLOG.md) for implementation priorities. Keep market integrity and freshness prerequisites. Move measurable public utility discovery ahead of additional newsletter delivery work, make weekly insights conditional on reliable comparisons, and reconcile the weekly publishing target with the [blog strategy](../BLOG_STRATEGY.md). Do not silently cancel existing commitments, scheduled jobs or in-flight work.
 
 Two outcomes can proceed independently:
 

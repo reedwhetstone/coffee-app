@@ -2,7 +2,7 @@
 
 **Status:** Active (17 posts live)
 **Created:** 2026-02-19
-**Updated:** 2026-08-15
+**Editorial cadence updated:** 2026-12-14
 
 ---
 
@@ -45,17 +45,15 @@ A public blog at `purveyors.io/blog` that serves as Reed's thinking-out-loud spa
 - Hero image missing from draft PR. Must be in the same PR, always.
 - One complete PR per post. Never merge post without hero.
 
-## Weekly Wednesday Coffee Intelligence System
+## Evidence-led Coffee Intelligence
 
-### Objective
-
-Ship one high-signal Coffee Intelligence piece every Wednesday that can be published same day after review.
-
-### Weekly cadence
-
-- **Tuesday:** choose thesis + collect evidence stack
-- **Wednesday morning:** write draft (`draft: false`), generate hero image, open single complete PR
-- **Wednesday afternoon:** Reed reviews and merges to publish
+The [company-of-one strategy](big-ideas/2026-12-14-company-of-one.md) prioritizes
+public tools and reproducible comparisons. A weekly review is an opportunity to
+look for a finding, not a deadline to ship a post. When a thesis survives source,
+freshness and comparison checks, prepare one complete, reviewable piece. Otherwise
+keep the underlying tool useful without inventing a story. No social campaign or
+same-day founder review is required. Existing subscriber commitments, consent
+controls and publication approvals remain in force.
 
 ### Required structure per piece
 
@@ -67,7 +65,7 @@ Ship one high-signal Coffee Intelligence piece every Wednesday that can be publi
 
 ### Operating rule
 
-Wednesdays are reserved for Coffee Intelligence output first; other blog experiments happen around this anchor.
+Use the original chart or tool as evidence. If a verified panel answers the question, write an essay only when interpretation adds something material.
 
 ## Content Pillars
 
@@ -164,7 +162,7 @@ Writing a blog post about your architecture forces you to articulate decisions t
 
 ### The coffee data is genuinely unique content
 
-Nobody else is publishing aggregated, normalized green coffee market data. A weekly or bi-weekly "market pulse" post with actual data visualizations from the scraper would be the highest-value SEO content. Roasters searching for sourcing insights land on purveyors.io and discover the platform.
+Test whether useful live market views lead readers to explore coffee offers. Treat organic discovery as a hypothesis, not guaranteed traffic.
 
 ### Build-in-public as business development
 
@@ -289,10 +287,7 @@ The GenUI thesis. What "AI-first" means beyond the buzzword. The canvas architec
 
 ### Ongoing: Cadence
 
-- 2 posts/month minimum
-- 1 market pulse per month (data-driven, unique content)
-- 1 technical deep dive per month
-- Ad hoc: insights, opinions, interesting problems as they arise
+No publication quota. Choose market reporting or a technical deep dive according to the strength and usefulness of the evidence.
 
 ## Success Metrics
 
