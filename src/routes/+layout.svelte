@@ -237,7 +237,9 @@
 				<button
 					type="button"
 					onclick={openChatDrawer}
-					class="fixed bottom-6 right-4 z-30 flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-ink shadow-lg transition-transform hover:scale-105"
+					class="fixed bottom-6 right-4 z-30 {pathname === '/admin'
+						? 'hidden md:flex'
+						: 'flex'} items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-ink shadow-lg transition-transform hover:scale-105"
 					title={`Open ${activeChatAgent.name} (Ctrl+K)`}
 				>
 					<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

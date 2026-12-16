@@ -10,7 +10,8 @@
 	];
 	const channels = ['Direct or no referrer', 'Search', 'Other sites', 'Purveyors', 'Unknown'];
 	const messages = {
-		disconnected: 'Analytics access is not connected. Counts are unknown.',
+		disconnected:
+			'This deployment has no Vercel analytics credential. Visit counts are unavailable, not zero.',
 		unavailable: 'Could not read analytics. Counts are unknown.',
 		empty: 'No events returned. Check collection before interpreting this as no demand.',
 		stale: 'No events from the last two days shown. Check collection before drawing conclusions.',
@@ -22,14 +23,14 @@
 </script>
 
 <section
-	class="rounded-xl bg-surface-panel p-5 text-ink ring-1 ring-line sm:p-6"
+	class="rounded-xl bg-surface-panel p-4 text-ink ring-1 ring-line sm:p-6"
 	aria-labelledby="discovery"
 >
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h2 class="font-serif text-2xl" id="discovery">Do calculator visits lead to live offers?</h2>
+			<h2 class="font-serif text-2xl" id="discovery">Calculator to catalog</h2>
 			<p class="mt-1 text-sm text-muted">
-				{report.first} to {report.last} UTC · Visits grouped by start date
+				{report.first} to {report.last} UTC
 			</p>
 		</div>
 		<a
@@ -88,9 +89,17 @@
 			{report.missing.length ? 'Missing: ' + report.missing.join(', ') : ''}
 		</p>
 	{/if}
-	<p class="mt-4 text-xs leading-relaxed text-muted">
-		Checked {report.checked.slice(0, 16).replace('T', ' ')} UTC. Opted-in visits only, not unique people.
-		Each step counts once in order within 30 minutes in one tab. Reloads start over. Admins and detected
-		automation are excluded. Blocked or delayed events can reduce counts.
-	</p>
+	{#if report.status !== 'disconnected'}
+		<p class="mt-4 text-xs text-muted">
+			Checked {report.checked.slice(0, 16).replace('T', ' ')} UTC
+		</p>
+	{/if}
+	<details class="mt-4 text-sm text-muted">
+		<summary class="cursor-pointer font-semibold">How visits are counted</summary>
+		<p class="mt-2 leading-relaxed">
+			We count opted-in visits by start date, not unique people. Each step counts once, in order,
+			within 30 minutes in one tab. Reloading starts a new visit. We exclude admins and detected
+			automation. Blocked or delayed events can reduce counts.
+		</p>
+	</details>
 </section>
