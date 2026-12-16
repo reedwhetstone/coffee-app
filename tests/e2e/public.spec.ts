@@ -112,7 +112,9 @@ test('roasted cost calculator: private local quote to stocked catalog', async ({
 	await page.getByRole('button', { name: 'Essential only' }).click();
 	const result = page.getByRole('region', { name: 'Cost estimate' });
 	await expect(result).toContainText('$8.00');
-	await expect(result).toContainText('$6.00 per 12 oz bag');
+	await expect(page.getByRole('region', { name: 'Bag margin scenario' })).toContainText(
+		'Cost of one 12 oz bag'
+	);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 	const sent: string[] = [];
 	page.on('request', (req) => sent.push(req.url(), req.postData() ?? ''));
@@ -155,8 +157,44 @@ test('public catalog pricing uses the selected coffee and updates bag economics'
 	await page.getByLabel('Order weight (lb)').fill('10');
 	await page.getByLabel('Shipping ($)').fill('15');
 	await expect(cost).toContainText('$10.00');
-	await page.getByLabel('Roast cost / lb out ($)').fill('2');
+	await page.getByLabel('Roasting / lb ($)').fill('2');
 	await page.getByLabel('Packaging / bag ($)').fill('1');
 	await page.getByLabel('Sell price / bag ($)').fill('20');
 	await expect(cost).toContainText('50.0%');
+});
+
+test('bag cost follows the coffee quote, not a second coffee entry', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto('/tools/green-to-roasted-cost');
+	await page.getByRole('button', { name: 'Essential only' }).click();
+	const bag = page.getByRole('region', { name: 'Bag margin scenario' });
+	await bag.getByLabel('Bag size (oz)').fill('10');
+	await bag.getByLabel('Roasting / lb ($)').fill('6');
+	await bag.getByLabel('Packaging / bag ($)').fill('.5');
+	await bag.getByLabel('Sell price / bag ($)').fill('22');
+	for (const text of [
+		'$8.00 per roasted lb',
+		'Cost of one 10 oz bag',
+		'Coffee ($8.00 × 0.625 lb)',
+		'$5.00',
+		'$3.75',
+		'$0.50',
+		'$9.25',
+		'$12.75',
+		'58.0%',
+		'For a 50% margin, charge at least $18.50 per bag.'
+	]) {
+		await expect(bag).toContainText(text);
+	}
+	await page.getByLabel('Total shipping').fill('25');
+	await expect(bag).toContainText('$10.00 per roasted lb');
+	await expect(bag).toContainText('$10.50');
+	await bag.getByLabel('Sell price / bag ($)').clear();
+	await expect(bag).toContainText('$10.50');
+	await bag.getByRole('button', { name: 'Reset bag inputs' }).click();
+	await expect(bag).toContainText('$10.00 per roasted lb');
+	await expect(bag).toContainText('Cost of one 12 oz bag');
+	await page.getByLabel('Green weight').clear();
+	await expect(bag).not.toContainText('Total cost per bag');
+	await expect(bag).not.toContainText('$10.00');
 });

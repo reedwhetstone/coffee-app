@@ -42,5 +42,5 @@ it('marks a scenario before freight and distinguishes inaccessible roast history
 });
 it('keeps the scenario off the shared portfolio', () => {
 	render(AnalyticsTab, { selectedBean: bean(), role: 'member', sharedView: true });
-	expect(screen.queryByText('Bag margin scenario')).toBeNull();
+	expect(screen.queryByRole('region', { name: 'Bag margin scenario' })).toBeNull();
 });

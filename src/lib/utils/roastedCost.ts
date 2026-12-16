@@ -49,7 +49,7 @@ export interface BagScenario {
 	target: string;
 }
 
-export function estimateBag(perLb: number, scenario: BagScenario) {
+export function estimateBag(perLb: number | null, scenario: BagScenario) {
 	const ounces = decimal(scenario.ounces);
 	const sale = decimal(scenario.sale);
 	const roasting = decimal(scenario.roasting);
@@ -62,15 +62,31 @@ export function estimateBag(perLb: number, scenario: BagScenario) {
 	if (!Number.isFinite(packaging) || packaging < 0) errors.packaging = 'Enter $0 or more.';
 	if (!Number.isFinite(target) || target < 0 || target >= 100)
 		errors.target = 'Use 0% to less than 100%.';
-	if (Object.keys(errors).length) return { errors, result: null };
-	const cost = (perLb + roasting) * (ounces / 16) + packaging;
+
+	// Selling assumptions must not affect the cost of making a bag.
+	if (
+		perLb === null ||
+		!Number.isFinite(perLb) ||
+		perLb < 0 ||
+		errors.ounces ||
+		errors.roasting ||
+		errors.packaging
+	)
+		return { errors, breakdown: null, result: null };
+	const pounds = ounces / 16;
+	const coffee = perLb * pounds;
+	const laborAndEnergy = roasting * pounds;
+	const cost = (perLb + roasting) * pounds + packaging;
+	if (!Number.isFinite(cost)) return { errors, breakdown: null, result: null };
+	const breakdown = { ounces, pounds, coffee, laborAndEnergy, packaging, cost };
+	if (errors.sale || errors.target) return { errors, breakdown, result: null };
 	const contribution = sale - cost;
 	const margin = (contribution / sale) * 100;
 	// Round the minimum price up, not to the nearest cent.
 	const cents = (cost * 100) / (1 - target / 100);
 	const required = Math.ceil(cents - Number.EPSILON * cents) / 100;
-	if (![cost, margin, required].every(Number.isFinite)) return { errors, result: null };
-	return { errors, result: { cost, contribution, margin, required } };
+	if (![margin, required].every(Number.isFinite)) return { errors, breakdown, result: null };
+	return { errors, breakdown, result: { cost, sale, target, contribution, margin, required } };
 }
 
 export function weightedLoss(

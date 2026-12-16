@@ -128,15 +128,13 @@
 			class="flex min-w-0 flex-col rounded-2xl bg-ink p-5 text-on-dark sm:p-7"
 		>
 			<div aria-live="polite" aria-atomic="true" class="flex-1 tabular-nums">
-				<h2 class="text-sm font-semibold text-accent">Cost per roasted pound</h2>
+				<h2 class="text-sm font-semibold text-accent">Coffee cost per roasted pound</h2>
 				{#if result}
 					<p class="mt-2 break-words font-serif text-5xl tracking-tight sm:text-6xl">
 						{dollars(result.perLb)}
 					</p>
 					<p class="mt-2 text-sm">
-						{dollars(result.perLb * 0.75)} per 12 oz bag · {result.freight === null
-							? 'Before shipping'
-							: 'Shipping included'}
+						{result.freight === null ? 'Before shipping' : 'Shipping included'}
 					</p>
 					<dl class="mt-6 space-y-2 border-t border-on-dark/20 pt-5 text-sm">
 						<div class="flex justify-between gap-3">
@@ -168,7 +166,7 @@
 				{/if}
 			</div>
 			<p class="mt-5 text-sm leading-relaxed text-on-dark/80">
-				Coffee and shipping only. Excludes labor, energy, packaging and overhead.
+				This is the coffee cost used below. Add labor, energy and packaging in the next step.
 			</p>
 		</section>
 	</div>

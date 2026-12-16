@@ -149,7 +149,8 @@
 					</div>
 				</dl>
 				<p class="mt-2 text-sm text-muted">
-					{usd(result.total)} for the lot. {exclusion} Before roasting and packaging costs.
+					{usd(result.total)} for the lot. {exclusion} The coffee cost per roasted pound carries into
+					the bag calculation below.
 				</p>
 			{:else}
 				<p class="text-sm text-danger">
