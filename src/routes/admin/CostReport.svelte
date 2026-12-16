@@ -11,13 +11,13 @@
 	const channels = ['Direct or no referrer', 'Search', 'Other sites', 'Purveyors', 'Unknown'];
 	const messages = {
 		disconnected:
-			'This deployment has no Vercel analytics credential. Visit counts are unavailable, not zero.',
+			'PostHog reporting is not connected here. Visit counts are unavailable, not zero.',
 		unavailable: 'Could not read analytics. Counts are unknown.',
 		empty: 'No events returned. Check collection before interpreting this as no demand.',
 		stale: 'No events from the last two days shown. Check collection before drawing conclusions.',
 		inconsistent:
 			'Some steps exceed the previous count. Rates are hidden because events may be missing.',
-		partial: 'Some days could not be read. Counts cover available days only.',
+
 		ready: ''
 	};
 </script>
@@ -33,10 +33,11 @@
 				{report.first} to {report.last} UTC
 			</p>
 		</div>
-		<a
-			class="text-sm font-semibold underline underline-offset-4"
-			href="https://vercel.com/reedwhetstones-projects/coffee-app/analytics">Vercel Web Analytics</a
-		>
+		{#if 'projectUrl' in report}
+			<a class="text-sm font-semibold underline underline-offset-4" href={report.projectUrl}
+				>Open PostHog</a
+			>
+		{/if}
 	</div>
 	{#if messages[report.status]}<p class="mt-4 rounded-lg bg-surface-canvas p-3 text-sm">
 			{messages[report.status]}
@@ -83,10 +84,9 @@
 			</details>
 		{/if}
 		<p class="mt-4 text-xs text-muted">
-			{report.daysRead}/7 days read.{report.latest
+			{report.daysObserved}/7 days with recorded activity.{report.latest
 				? ' Latest start date with events: ' + report.latest + '.'
 				: ''}
-			{report.missing.length ? 'Missing: ' + report.missing.join(', ') : ''}
 		</p>
 	{/if}
 	{#if report.status !== 'disconnected'}

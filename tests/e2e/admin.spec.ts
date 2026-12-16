@@ -18,7 +18,7 @@ test('admin reports fit under the mobile app header without duplicate identity o
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/admin');
 	await expect(page.getByText('No entitlement discrepancies found.')).toBeVisible();
-	await expect(page.getByText(/no Vercel analytics credential/)).toBeVisible();
+	await expect(page.getByText(/PostHog reporting is not connected/)).toBeVisible();
 	const report = page.getByRole('region', { name: 'Calculator to catalog' });
 	for (const width of [390, 320, 430]) {
 		await page.setViewportSize({ width, height: 844 });

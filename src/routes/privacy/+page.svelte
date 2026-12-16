@@ -12,7 +12,7 @@
 	<div class="prose prose-lg max-w-none">
 		<h1 class="mb-8 text-3xl font-bold text-ink">Privacy Policy</h1>
 
-		<p class="mb-8 text-sm text-muted">Last updated: December 15, 2026</p>
+		<p class="mb-8 text-sm text-muted">Last updated: December 16, 2026</p>
 
 		<section class="mb-8">
 			<h2 class="mb-4 text-xl font-semibold text-ink">1. Introduction</h2>
@@ -68,6 +68,7 @@
 				<li><strong>Google:</strong> OAuth authentication services</li>
 				<li><strong>OpenAI:</strong> AI-powered semantic search and recommendations</li>
 				<li><strong>Stripe:</strong> Payment processing for subscriptions</li>
+				<li><strong>PostHog:</strong> Optional calculator and catalog analytics</li>
 				<li><strong>Vercel:</strong> Application hosting and deployment</li>
 			</ul>
 
@@ -119,11 +120,12 @@
 			<p class="mb-4 text-muted">
 				We use essential cookies for sign-in and account security. If you allow optional analytics,
 				Vercel Web Analytics and Speed Insights measure page visits, feature use and site
-				performance. For up to 30 minutes in the same tab, we measure whether calculator visits lead
-				to an edit, a valid estimate, a catalog click and an in-stock offer view. We report the
-				starting day and traffic category, not your calculator inputs, results or a journey ID. You
-				can use Purveyors without allowing analytics. We save your choice in this browser’s local
-				storage. You can change it here at any time.
+				performance. PostHog receives the calculator steps you complete, such as editing a quote or
+				opening a live offer, along with the date, traffic category and a random visit ID. This ID
+				stays in memory in this tab for up to 30 minutes and changes on reload. We do not send
+				PostHog your account details, quote values or results, or record your screen. You can use
+				Purveyors without allowing analytics. We save your choice in this browser’s local storage.
+				You can change it here at any time.
 			</p>
 			<p aria-live="polite" class="mb-2 text-ink">
 				Optional analytics: {$analyticsChoice === 'allowed' ? 'on' : 'off'}

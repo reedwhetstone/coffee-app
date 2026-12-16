@@ -16,8 +16,8 @@
 						Allow optional analytics?
 					</h3>
 					<p id="cookie-banner-description" class="mt-1 text-xs text-muted sm:text-sm">
-						We use essential cookies for sign-in. With your permission, Vercel measures page visits,
-						feature use and site speed.
+						We use essential cookies for sign-in. With your permission, Vercel measures site usage
+						and speed, and PostHog measures whether calculator visits lead to coffee offers.
 						<a href="/privacy#analytics" class="font-medium text-ink underline">Privacy settings</a>
 					</p>
 				</div>

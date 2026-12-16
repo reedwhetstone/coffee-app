@@ -1,10 +1,10 @@
-import { startAnalytics, track } from '$lib/optionalAnalytics';
+import { captureStep } from './posthog';
 import { analyticsAllowed } from '$lib/stores/cookieConsent';
-import { eventName, journeyMs, type Source } from './costStages';
+import { stages, journeyMs, type Source } from './costStages';
 
 const tool = '/tools/green-to-roasted-cost';
-// One document's in-memory journey. No identifier, quote, persistent storage or cross-tab join.
-type Journey = { started: number; source: Source; step: number };
+// One document's in-memory journey. No account identifier, quote, persistent storage or cross-tab join.
+type Journey = { id: string; started: number; source: Source; step: number };
 let current: Journey | undefined;
 let path = '';
 let eligible = false;
@@ -44,16 +44,19 @@ function advance(step: number) {
 	const j = active();
 	if (!j || j.step + 1 !== step || document.visibilityState !== 'visible') return;
 	j.step = step;
-	// The SDK's queue isn't installed until its async import completes.
-	void startAnalytics()
+	// Recheck consent and expiration before the queued send. No retries after withdrawal.
+	void Promise.resolve()
 		.then(() => {
 			if (active() === j)
-				track(eventName(j.source, step), {
-					cohort: new Date(j.started).toISOString().slice(0, 10)
-				});
+				return captureStep(
+					j.id,
+					stages[step],
+					j.source,
+					new Date(j.started).toISOString().slice(0, 10)
+				);
 		})
 		.catch(() => {
-			/* Optional telemetry cannot interrupt calculation or navigation. */
+			/* Analytics is optional. */
 		});
 }
 
@@ -75,7 +78,9 @@ export function landing() {
 		active()
 	)
 		return;
+	if (typeof globalThis.crypto?.randomUUID !== 'function') return;
 	current = {
+		id: crypto.randomUUID(),
 		started: Date.now(),
 		source: internal ? 'internal' : sourceFor(document.referrer, location.origin),
 		step: -1

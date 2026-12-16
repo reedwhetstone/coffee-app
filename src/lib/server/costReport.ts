@@ -1,122 +1,122 @@
 import { env } from '$env/dynamic/private';
-import { eventName, journeyMs, prefix, sources, stages } from '$lib/analytics/costStages';
+import { captureConfigured, posthogRegion } from '$lib/analytics/posthog';
+import { journeyMs, sources, stages } from '$lib/analytics/costStages';
 
 const day = 86_400_000;
-const date = (start: number) => new Date(start).toISOString().slice(0, 10);
-const counters = () => stages.map(() => 0);
-const buckets = () => sources.map(() => counters());
-const names = sources.flatMap((source, i) =>
-	stages.map((_, step) => ({ name: eventName(source, step), i, step }))
-);
+const date = (t: number) => new Date(t).toISOString().slice(0, 10);
+const buckets = () => sources.map(() => stages.map(() => 0));
+const columns = ['cohort', 'channel', 'step', 'visits'];
 
-// Only accept labeled event totals, never visitors or an unrecognized metric.
-// Reject unexpected groups (including "Others") instead of silently losing a source.
-function decode(payload: unknown) {
+// The published PostHog endpoint returns one small aggregate, never visitor records.
+// Handle both column-aligned and named rows. Fail closed on partial or unexpected data.
+function decode(payload: unknown, dates: string[]) {
 	if (
 		!payload ||
 		typeof payload !== 'object' ||
-		!('data' in payload) ||
-		!Array.isArray(payload.data)
+		!('results' in payload) ||
+		!Array.isArray(payload.results) ||
+		!('columns' in payload) ||
+		JSON.stringify(payload.columns) !== JSON.stringify(columns) ||
+		('hasMore' in payload && payload.hasMore) ||
+		('has_more' in payload && payload.has_more) ||
+		payload.results.length >= 500
 	)
 		return null;
-	const seen = new Set<string>();
-	const counts = buckets();
-	for (const row of payload.data) {
-		const key = names.find((k) => k.name === row?.eventName);
-		if (!key || seen.has(key.name)) return null;
-		const n = row.events ?? row.totalEvents ?? row.count;
-		if (!Number.isSafeInteger(n) || n < 0) return null;
-		counts[key.i][key.step] = n;
-		seen.add(key.name);
+	const groups = dates.map(buckets);
+	for (const row of payload.results) {
+		if (!row || typeof row !== 'object') return null;
+		const [cohort, channel, step, n] = Array.isArray(row) ? row : columns.map((k) => row[k]);
+		const i = sources.indexOf(channel);
+		const s = stages.findIndex((name) => 'roast_cost_' + name === step);
+		if (
+			typeof cohort !== 'string' ||
+			!/^\d{4}-\d{2}-\d{2}$/.test(cohort) ||
+			i < 0 ||
+			s < 0 ||
+			!Number.isSafeInteger(n) ||
+			n <= 0
+		)
+			return null;
+		const index = dates.indexOf(cohort);
+		if (index < 0) continue;
+		if (groups[index][i][s]) return null;
+		groups[index][i][s] = n;
 	}
-	return counts;
-}
-
-async function readDay(start: number, token: string, request: typeof fetch) {
-	const url = new URL('https://api.vercel.com/v1/query/web-analytics/events/aggregate');
-	// Group by landing date even if the offer opens after midnight. Separate days
-	// keep the group limit bounded and distinguish failed reads from empty days.
-	url.search = new URLSearchParams({
-		projectId: 'coffee-app',
-		slug: 'reedwhetstones-projects',
-		by: 'eventName',
-		limit: '30',
-		since: String(start),
-		until: String(start + day + journeyMs - 1),
-		filter:
-			"environment eq 'production' and startswith(eventName, '" +
-			prefix +
-			"') and eventData/cohort eq '" +
-			date(start) +
-			"'"
-	}).toString();
-	try {
-		const response = await request(url, {
-			headers: { authorization: 'Bearer ' + token },
-			redirect: 'error',
-			cache: 'no-store',
-			signal: AbortSignal.timeout(3000)
-		});
-		if (!response.ok) return null;
-		return decode(await response.json());
-	} catch {
-		return null;
-	}
+	return groups;
 }
 
 export async function costReport(
 	now = Date.now(),
 	request = fetch,
-	token = env.VERCEL_ANALYTICS_READ_TOKEN?.trim()
+	config = {
+		project: env.POSTHOG_PROJECT_ID?.trim(),
+		key: env.POSTHOG_ENDPOINT_KEY?.trim(),
+		region: posthogRegion(),
+		capture: captureConfigured()
+	}
 ) {
-	// Only closed cohorts, with time for the final journey and ingestion.
+	// Allow one journey plus 30 minutes for ingestion before closing a UTC cohort.
 	const end = Math.floor((now - journeyMs - 30 * 60_000) / day) * day;
-	const starts = Array.from({ length: 7 }, (_, i) => end - (7 - i) * day);
-	const window = {
-		first: date(starts[0]),
-		last: date(end - day),
-		checked: new Date(now).toISOString()
-	};
-	if (!token) return { ...window, status: 'disconnected' as const };
-	const days = await Promise.all(starts.map((t) => readDay(t, token, request)));
-	const missing: string[] = [];
-	const totals = counters();
+	const dates = Array.from({ length: 7 }, (_, i) => date(end - (7 - i) * day));
+	const window = { first: dates[0], last: dates[6], checked: new Date(now).toISOString() };
+	const { project, key, region, capture } = config;
+	if (
+		!project ||
+		!/^\d+$/.test(project) ||
+		!key ||
+		!capture ||
+		(region !== 'us' && region !== 'eu')
+	)
+		return { ...window, status: 'disconnected' as const };
+	const host = 'https://' + region + '.posthog.com';
+	let groups;
+	try {
+		const response = await request(
+			host + '/api/environments/' + project + '/endpoints/purveyors_cost_v1/run',
+			{
+				method: 'POST',
+				headers: { authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+				body: JSON.stringify({ limit: 500 }),
+				redirect: 'error',
+				cache: 'no-store',
+				signal: AbortSignal.timeout(4500)
+			}
+		);
+		groups = response.ok ? decode(await response.json(), dates) : null;
+	} catch {
+		groups = null;
+	}
+	if (!groups) return { ...window, status: 'unavailable' as const };
+	const totals = stages.map(() => 0);
 	const bySource = buckets();
 	let inconsistent = false;
 	const observed: string[] = [];
-	days.forEach((groups, d) => {
-		if (!groups) {
-			missing.push(date(starts[d]));
-			return;
-		}
-		groups.forEach((row, i) =>
+	groups.forEach((rows, d) => {
+		if (rows.some((row) => row.some((n) => n > 0))) observed.push(dates[d]);
+		rows.forEach((row, i) =>
 			row.forEach((n, s) => {
 				if (s && n > row[s - 1]) inconsistent = true;
-				if (n) observed.push(date(starts[d]));
 				bySource[i][s] += n;
 				totals[s] += n;
 			})
 		);
 	});
-	if (missing.length === days.length) return { ...window, status: 'unavailable' as const };
 	const latest = observed.at(-1) ?? null;
-	const status = missing.length
-		? 'partial'
-		: inconsistent
-			? 'inconsistent'
-			: !latest
-				? 'empty'
-				: latest < date(end - 2 * day)
-					? 'stale'
-					: 'ready';
+	const status = inconsistent
+		? 'inconsistent'
+		: !latest
+			? 'empty'
+			: latest < dates[5]
+				? 'stale'
+				: 'ready';
 	return {
 		...window,
 		status,
 		totals,
 		bySource,
-		missing,
 		latest,
-		daysRead: days.length - missing.length
+		daysObserved: observed.length,
+		projectUrl: host + '/project/' + project
 	} as const;
 }
 export type CostReport = Awaited<ReturnType<typeof costReport>>;

@@ -106,7 +106,10 @@ upstream.listen(0, '127.0.0.1', async () => {
 	if (!address || typeof address === 'string') throw Error('Missing fixture address');
 	const endpoint = 'http://127.0.0.1:' + address.port;
 	Object.assign(process.env, {
-		VERCEL_ANALYTICS_READ_TOKEN: '',
+		PUBLIC_POSTHOG_PROJECT_TOKEN: 'phc_local_fixture',
+		PUBLIC_POSTHOG_REGION: 'us',
+		POSTHOG_ENDPOINT_KEY: '',
+		POSTHOG_PROJECT_ID: '',
 		PUBLIC_SUPABASE_URL: endpoint,
 		PUBLIC_SUPABASE_ANON_KEY: 'fixture',
 		PARCHMENT_API_BASE_URL: endpoint,

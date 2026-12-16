@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { chooseAnalytics } from '$lib/stores/cookieConsent';
-import { track } from '$lib/optionalAnalytics';
+import { captureStep } from './posthog';
 import { browse, edited, eligibility, navigated, sourceFor, viewedOffer } from './costJourney';
-vi.mock('$lib/optionalAnalytics', () => ({ startAnalytics: async () => {}, track: vi.fn() }));
+vi.mock('./posthog', () => ({ captureStep: vi.fn() }));
 const tool = '/tools/green-to-roasted-cost';
 const catalog = '/catalog';
-const names = () => vi.mocked(track).mock.calls.map(([name]) => name);
+const names = () => vi.mocked(captureStep).mock.calls.map(([, name]) => name);
 beforeEach(() => {
 	vi.clearAllMocks();
 	vi.spyOn(navigator, 'webdriver', 'get').mockReturnValue(false);
@@ -33,11 +33,11 @@ it('deduplicates ordered steps including across midnight and back, without sendi
 	viewedOffer();
 	navigated(catalog, tool);
 	await Promise.resolve();
-	expect(names()).toEqual(
-		['landing', 'edit', 'result', 'catalog', 'offer'].map((k) => 'roast_cost_v1_internal_' + k)
-	);
-	for (const [, props] of vi.mocked(track).mock.calls)
-		expect(props).toEqual({ cohort: '2026-12-15' });
+	expect(names()).toEqual(['landing', 'edit', 'result', 'catalog', 'offer']);
+	const calls = vi.mocked(captureStep).mock.calls;
+	expect(new Set(calls.map(([id]) => id)).size).toBe(1);
+	for (const [, , source, cohort] of calls)
+		expect([source, cohort]).toEqual(['internal', '2026-12-15']);
 });
 it('a canceled click, separate navigation or new tab cannot qualify a later offer', async () => {
 	edited(true);
