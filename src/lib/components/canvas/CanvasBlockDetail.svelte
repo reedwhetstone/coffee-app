@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { detailDialog } from '$lib/utils/detailDialog';
+	import { detailDialog } from '$lib/utils/panelKeyboard';
 	import { defaultBlockTitle, type BlockAction, type CanvasBlock } from '$lib/types/genui';
 	import GenUIBlockRenderer from '$lib/components/genui/GenUIBlockRenderer.svelte';
 	import { getDetailCompanionBlocks, detailCompanionLabel } from '$lib/services/blockDetail';
