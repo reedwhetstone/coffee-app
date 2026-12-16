@@ -1,3 +1,4 @@
+import '$lib/components/__test-fixtures__/mockPanelLayout';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';

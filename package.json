@@ -95,6 +95,7 @@
 		"maplibre-gl": "6.6.0",
 		"marked": "17.0.1",
 		"sanitize-html": "2.17.7",
+		"tabbable": "^6.5.3",
 		"zod": "^4.0.17"
 	}
 }

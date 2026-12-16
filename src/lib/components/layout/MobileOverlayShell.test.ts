@@ -1,3 +1,4 @@
+import '$lib/components/__test-fixtures__/mockPanelLayout';
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';

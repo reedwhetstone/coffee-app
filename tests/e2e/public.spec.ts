@@ -17,8 +17,14 @@ test('catalog discovery', async ({ page }) => {
 	await search.fill('Brazil');
 
 	await expect(page.getByRole('heading', { name: 'Guatemala Lot' })).toHaveCount(0);
-	await page.getByRole('button', { name: 'View details for Brazil Lot' }).click();
-	await expect(page.getByRole('dialog', { name: 'Brazil Lot' })).toContainText('Washed');
+	const opener = page.getByRole('button', { name: 'View details for Brazil Lot' });
+	await opener.press('Enter');
+	const detail = page.getByRole('dialog', { name: 'Brazil Lot' });
+	await expect(detail).toContainText('Washed');
+	await expect(detail.locator('button').first()).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(detail).toBeHidden();
+	await expect(opener).toBeFocused();
 });
 
 test('public docs expose canonical HTML and Markdown; utility pages stay out of search', async ({

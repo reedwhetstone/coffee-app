@@ -1,7 +1,7 @@
 <script lang="ts">
 	import LotEconomics from '$lib/components/economics/LotEconomics.svelte';
 	import { untrack, type Component, type Snippet } from 'svelte';
-	import { detailDialog } from '$lib/utils/detailDialog';
+	import { detailDialog } from '$lib/utils/panelKeyboard';
 	import { dismissOnOutsidePointer } from '$lib/utils/dismissOnOutsidePointer';
 	import { coffeeDetailFocus } from '$lib/stores/coffeeDetailFocus.svelte';
 	import { page } from '$app/state';
