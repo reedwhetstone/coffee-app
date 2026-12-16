@@ -8,6 +8,7 @@ Read this reference when changing routes, API/CLI documentation, catalog semanti
 
 - `/`
 - `/catalog`
+- `/tools/green-to-roasted-cost` (local calculations only; no quote values in links, storage or telemetry)
 - `/analytics`
 - `/evals`
 - `/api`

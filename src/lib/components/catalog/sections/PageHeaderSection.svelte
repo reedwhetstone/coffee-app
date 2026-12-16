@@ -41,6 +41,10 @@
 				live pricing, normalized daily. When the Market Index shows movement, this is where you find
 				the named lots behind it.
 			</p>
+			<a
+				class="mt-2 inline-block text-sm font-medium text-ink underline underline-offset-4"
+				href="/tools/green-to-roasted-cost">Calculate cost per roasted pound</a
+			>
 			<div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
 				<div
 					class="relative overflow-hidden rounded-md border border-line bg-surface-canvas px-3 py-2"

@@ -96,3 +96,49 @@ test('denied storage keeps analytics off and documentation usable', async ({ pag
 		0
 	);
 });
+
+test('roasted cost calculator: private local quote to stocked catalog', async ({
+	page,
+	request,
+	baseURL
+}) => {
+	const path = '/tools/green-to-roasted-cost';
+	const html = await (await request.get(path)).text();
+	expect(html).toContain('rel="canonical" href="' + baseURL + path + '"');
+	expect(html).toContain('$8.00 per roasted pound');
+	expect(await (await request.get('/')).text()).toContain('href="' + path + '"');
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto(path);
+	await page.getByRole('button', { name: 'Essential only' }).click();
+	const result = page.getByRole('region', { name: 'Cost estimate' });
+	await expect(result).toContainText('$8.00');
+	await expect(result).toContainText('$6.00 per 12 oz bag');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	const sent: string[] = [];
+	page.on('request', (req) => sent.push(req.url(), req.postData() ?? ''));
+	await page.getByLabel('Total shipping').fill('');
+	await expect(result).toContainText('Before shipping');
+	await page.getByLabel('Total shipping').fill('0');
+	await expect(result).toContainText('Shipping included');
+	await page.getByLabel('Roast loss').fill('100');
+	await expect(result).not.toContainText('$');
+	await page.getByRole('button', { name: 'Reset example' }).click();
+	await page.getByRole('radio', { name: 'Per pound' }).focus();
+	await page.keyboard.press('ArrowRight');
+	const lot = page.getByLabel('Lot price');
+	await expect(lot).toHaveValue('');
+	await lot.fill('60');
+	await expect(result).toContainText('$8.00');
+	await lot.fill('1234.56');
+	await expect(result).toContainText('$146.18');
+	expect(page.url()).toBe(baseURL + path);
+	const saved = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+	expect(saved).not.toContain('1234.56');
+	await page.getByRole('link', { name: 'Browse live offers' }).click();
+	await expect(page).toHaveURL(baseURL + '/catalog');
+	await expect(page.getByRole('button', { name: 'View details for Brazil Lot' })).toBeVisible();
+	await expect(
+		page.getByRole('link', { name: 'Calculate cost per roasted pound' })
+	).toHaveAttribute('href', path);
+	expect(sent.join(' ')).not.toMatch(/1234\.56|146\.18/);
+});

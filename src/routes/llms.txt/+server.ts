@@ -31,6 +31,7 @@ export const GET: RequestHandler = async ({ url }) => {
 ## Public Pages
 
 - [Market Analytics](${baseUrl}/analytics): Public market-intelligence surface for origin price trends, processing mix, origin price ranges, and gated Parchment Intelligence modules.
+- [Green to roasted coffee cost calculator](${baseUrl}/tools/green-to-roasted-cost): Estimate cost per roasted pound or 12 oz bag using a green coffee quote, freight and roast loss.
 - [Coffee Catalog](${baseUrl}/catalog): Public catalog for normalized green coffee listings with origin, processing, pricing, and availability data.
 - [Cherry Evals](${baseUrl}/evals): Domain benchmarks for green coffee, sensory analysis, sourcing, and roasting.
 - [${benchmarkLabel}](${baseUrl}/evals/coffeebench-v1): ${benchmarkDescription}

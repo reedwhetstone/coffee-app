@@ -125,6 +125,7 @@
 
 	let usesPublicShell = $derived(
 		pathname === '/' ||
+			pathname === '/tools/green-to-roasted-cost' ||
 			pathname === '/api' ||
 			pathname === '/bot' ||
 			pathname.startsWith('/evals') ||

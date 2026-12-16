@@ -21,18 +21,19 @@ Coffee-app consumes Parchment-owned Cherry Runtime through an unbuffered, sessio
 
 ### Public
 
-| Route          | Description                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------ |
-| `/`            | Marketing landing page                                                                     |
-| `/catalog`     | Green coffee catalog with filters and live pricing                                         |
-| `/analytics`   | Market intelligence: public overview charts plus gated Parchment Intelligence modules      |
-| `/evals`       | Cherry Evals: domain benchmarks for green coffee, sensory analysis, sourcing, and roasting |
-| `/api`         | API product page: plans, pricing, and quick start                                          |
-| `/docs`        | Unified documentation for API and CLI                                                      |
-| `/blog`        | Coffee content and platform updates                                                        |
-| `/fieldnotes`  | Purveyors Fieldnotes newsletter and account-backed email signup                            |
-| `/market-wire` | Compatibility route for Fieldnotes and historical Market Brief links                       |
-| `/bot`         | PurveyorsBot crawler identity, request policy, and operator contact                        |
+| Route                          | Description                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| `/`                            | Marketing landing page                                                                     |
+| `/catalog`                     | Green coffee catalog with filters and live pricing                                         |
+| `/tools/green-to-roasted-cost` | Local green coffee cost, shipping and roasted yield calculator                             |
+| `/analytics`                   | Market intelligence: public overview charts plus gated Parchment Intelligence modules      |
+| `/evals`                       | Cherry Evals: domain benchmarks for green coffee, sensory analysis, sourcing, and roasting |
+| `/api`                         | API product page: plans, pricing, and quick start                                          |
+| `/docs`                        | Unified documentation for API and CLI                                                      |
+| `/blog`                        | Coffee content and platform updates                                                        |
+| `/fieldnotes`                  | Purveyors Fieldnotes newsletter and account-backed email signup                            |
+| `/market-wire`                 | Compatibility route for Fieldnotes and historical Market Brief links                       |
+| `/bot`                         | PurveyorsBot crawler identity, request policy, and operator contact                        |
 
 ### Authenticated
 
