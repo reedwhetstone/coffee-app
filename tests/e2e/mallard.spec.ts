@@ -31,9 +31,18 @@ test('roaster can record a roast against a portfolio coffee', async ({ page }) =
 		(response) =>
 			response.url().includes('/api/roast-profiles') && response.request().method() === 'POST'
 	);
-	await page.getByRole('button', { name: 'Create Roast Profile' }).click();
-	const response = await saved;
+	// Saving selects the new roast. Leaving for inventory too early aborts its chart reads.
+	const [response, chart, settings] = await Promise.all([
+		saved,
+		page.waitForResponse('**/api/roast-chart-data?*'),
+		page.waitForResponse('**/api/roast-chart-settings?*'),
+		page.getByRole('button', { name: 'Create Roast Profile' }).click()
+	]);
 	expect(response.ok(), await response.text()).toBeTruthy();
+	for (const read of [chart, settings]) {
+		expect(read.ok(), read.url()).toBeTruthy();
+		expect(await read.finished(), read.url()).toBeNull();
+	}
 	await expect(form).toBeHidden();
 	await expect(page.getByText(/E2E Evening Roast.*24.*13/).first()).toBeVisible();
 	await page.goto('/beans');
