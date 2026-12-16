@@ -6,7 +6,8 @@
 		type RoastQuote,
 		type QuoteBasis
 	} from '$lib/utils/roastedCost';
-	import { onMount } from 'svelte';
+	import { browse, edited } from '$lib/analytics/costJourney';
+	import { onMount, tick } from 'svelte';
 	const example: RoastQuote = {
 		weight: '10',
 		price: '6',
@@ -21,6 +22,10 @@
 	});
 	const estimate = $derived(estimateRoastedCost(quote));
 	const result = $derived(estimate.result);
+	async function quoteEdited() {
+		await tick();
+		edited(!!result);
+	}
 
 	const weight = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
 	function changeBasis(basis: QuoteBasis) {
@@ -28,6 +33,7 @@
 		// Do not silently reinterpret a per-pound number as a lot quote.
 		quote.basis = basis;
 		quote.price = '';
+		void quoteEdited();
 	}
 </script>
 
@@ -50,6 +56,7 @@
 				autocomplete="off"
 				{placeholder}
 				bind:value={quote[key]}
+				oninput={quoteEdited}
 				aria-invalid={!!error}
 				aria-describedby={error ? key + '-error' : key + '-unit'}
 				class="min-w-0 flex-1 border-0 bg-transparent px-0 py-3 text-base tabular-nums text-ink outline-none focus:ring-0"
@@ -173,6 +180,7 @@
 
 	<div class="mt-6">
 		<BagMargin
+			onEdit={edited}
 			perLb={result?.perLb ?? null}
 			exclusion={result?.freight === null ? 'Before shipping.' : ''}
 		/>
@@ -188,6 +196,7 @@
 		</div>
 		<a
 			href="/catalog"
+			onclick={browse}
 			class="shrink-0 rounded-lg bg-accent px-5 py-3 text-center text-sm font-semibold text-ink"
 			>Browse live offers <span aria-hidden="true">→</span></a
 		>

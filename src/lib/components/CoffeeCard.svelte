@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { viewedOffer } from '$lib/analytics/costJourney';
 	import LotEconomics from '$lib/components/economics/LotEconomics.svelte';
 	import { untrack, type Component, type Snippet } from 'svelte';
 	import { detailDialog } from '$lib/utils/detailDialog';
@@ -221,6 +222,24 @@
 			? hydratedCoffee
 			: initialCoffee
 	);
+	let panel = $state<HTMLElement>();
+	$effect(() => {
+		if (
+			!panel ||
+			!detailsOpen ||
+			detailsError ||
+			detailsLoading ||
+			coffee.stocked !== true ||
+			location.pathname !== '/catalog' ||
+			typeof IntersectionObserver === 'undefined'
+		)
+			return;
+		const observer = new IntersectionObserver((entries) => {
+			if (entries.some((entry) => entry.isIntersecting)) viewedOffer();
+		});
+		observer.observe(panel);
+		return () => observer.disconnect();
+	});
 	let decafPresentation = $derived(getDecafPresentation(coffee));
 
 	const DETAIL_PREFETCH_DWELL_MS = 120;
@@ -752,6 +771,7 @@
 		data-coffee-detail-layer
 	>
 		<div
+			bind:this={panel}
 			use:detailDialog={closeDetails}
 			use:dismissOnOutsidePointer={closeDetails}
 			role="dialog"

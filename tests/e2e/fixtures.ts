@@ -4,7 +4,9 @@ export { expect };
 export const test = base.extend({
 	storageState: async ({ baseURL }, use, info) => {
 		if (info.project.name === 'public') return use({ cookies: [], origins: [] });
-		const id = randomUUID();
+		const id = info.file.endsWith('admin.spec.ts')
+			? '11111111-1111-4111-8111-111111111698'
+			: randomUUID();
 		const session = {
 			access_token: id,
 			refresh_token: id,

@@ -198,3 +198,57 @@ test('bag cost follows the coffee quote, not a second coffee entry', async ({ pa
 	await expect(bag).not.toContainText('Total cost per bag');
 	await expect(bag).not.toContainText('$10.00');
 });
+
+test('only an opted-in edit and catalog handoff count a visible stocked offer', async ({
+	page
+}) => {
+	const events: { event: string; properties: unknown; distinct_id: string; options: unknown }[] =
+		[];
+	await page.route('https://us.i.posthog.com/**', (route) => {
+		const req = route.request();
+		if (req.method() === 'POST') {
+			expect(req.url()).toBe('https://us.i.posthog.com/i/v1/analytics/events');
+			expect(req.headers().authorization).toBe('Bearer phc_local_fixture');
+			expect(req.headers().referer).toBeUndefined();
+			expect(req.postData()).not.toMatch(/9843\.21|email|url|referrer|account_id/i);
+			events.push(...req.postDataJSON().batch);
+		}
+		return route.fulfill({ status: 200, json: {} });
+	});
+	await page.addInitScript(() => {
+		localStorage.setItem('purveyors:optional-analytics:v1', 'allowed');
+		Object.defineProperty(navigator, 'webdriver', { get: () => false });
+		Object.defineProperty(navigator, 'userAgent', { get: () => 'Chrome/152' });
+	});
+	const names = () => events.map((x) => x.event).sort();
+	const expected = ['landing', 'edit', 'result', 'catalog', 'offer'].map((k) => 'roast_cost_' + k);
+	await page.goto('/tools/green-to-roasted-cost');
+	const freight = page.getByLabel('Total shipping');
+	await freight.fill('9843.21');
+	expect(await names()).toEqual([]);
+	await page.getByRole('button', { name: 'Allow analytics' }).click();
+	await expect.poll(names).toEqual(expected.slice(0, 1).sort());
+	await freight.fill('-1');
+	await expect.poll(names).toEqual(expected.slice(0, 2).sort());
+	await freight.fill('9843.21');
+	await freight.fill('11');
+	await expect.poll(names).toEqual(expected.slice(0, 3).sort());
+	await page.getByRole('link', { name: 'Browse live offers' }).click();
+	const offer = page.getByRole('button', { name: 'View details for Brazil Lot' });
+	await offer.hover();
+	await expect.poll(names).toEqual(expected.slice(0, 4).sort());
+	await offer.click();
+	await expect(page.getByRole('tab', { name: 'Pricing' })).toBeVisible();
+	await expect.poll(names).toEqual([...expected].sort());
+	expect(new Set(events.map((e) => e.distinct_id)).size).toBe(1);
+	for (const event of events) {
+		expect(event.properties).toEqual({
+			cohort: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+			source: 'direct'
+		});
+		expect(event.options).toEqual({ process_person_profile: false });
+	}
+	await page.goBack();
+	await expect(page.getByLabel('Total shipping')).toBeVisible();
+	expect(names()).toEqual([...expected].sort());
+});
