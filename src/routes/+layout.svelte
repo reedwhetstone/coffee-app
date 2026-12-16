@@ -15,7 +15,9 @@
 		loadRouteSkeletonComponent,
 		shouldShowClientRouteSkeleton
 	} from '$lib/components/layout/routeSkeletons';
-	import { setContext } from 'svelte';
+	import { analyticsChoice, observeChoice } from '$lib/stores/cookieConsent';
+	import { startAnalytics } from '$lib/optionalAnalytics';
+	import { onMount, setContext } from 'svelte';
 	import { page, navigating } from '$app/stores';
 
 	import type { PageMeta } from '$lib/types/meta.types';
@@ -109,11 +111,16 @@
 	let isMarketingPage = $derived(pathname === '/');
 	let isStandaloneShell = $derived(usesStandaloneShell(pathname));
 
+	let preferencesReady = $state(false);
+	onMount(() => {
+		const unsubscribe = observeChoice();
+		preferencesReady = true;
+		return unsubscribe;
+	});
 	$effect(() => {
-		if (isStandaloneShell) return;
-
-		import('@vercel/speed-insights/sveltekit').then((m) => m.injectSpeedInsights());
-		import('@vercel/analytics/sveltekit').then((m) => m.injectAnalytics());
+		if (!isStandaloneShell && $analyticsChoice === 'allowed') {
+			void startAnalytics().catch(() => console.warn('Optional analytics unavailable'));
+		}
 	});
 
 	let usesPublicShell = $derived(
@@ -185,7 +192,6 @@
 		{:else}
 			{@render children()}
 		{/if}
-		<CookieBanner />
 	</div>
 {:else if isStandaloneShell}
 	{#if showClientRouteSkeleton}
@@ -255,4 +261,7 @@
 	</div>
 {/if}
 
+{#if preferencesReady && shouldShowUnifiedHeader && !data.auth.isSignedIn && $analyticsChoice === null}
+	<CookieBanner />
+{/if}
 <SeoHead meta={$page.data.meta as PageMeta | undefined} />

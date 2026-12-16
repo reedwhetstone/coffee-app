@@ -1,8 +1,18 @@
+<script lang="ts">
+	import { analyticsChoice, chooseAnalytics } from '$lib/stores/cookieConsent';
+	import { onMount } from 'svelte';
+	let ready = $state(false);
+	onMount(() => {
+		ready = true;
+	});
+	let failed = $state(false);
+</script>
+
 <div class="mx-auto max-w-4xl px-6 py-16 sm:py-24 lg:px-8">
 	<div class="prose prose-lg max-w-none">
 		<h1 class="mb-8 text-3xl font-bold text-ink">Privacy Policy</h1>
 
-		<p class="mb-8 text-sm text-muted">Last updated: August 14, 2026</p>
+		<p class="mb-8 text-sm text-muted">Last updated: December 15, 2026</p>
 
 		<section class="mb-8">
 			<h2 class="mb-4 text-xl font-semibold text-ink">1. Introduction</h2>
@@ -27,7 +37,7 @@
 
 			<h3 class="mb-3 text-lg font-medium text-ink">2.2 Automatically Collected Information</h3>
 			<ul class="mb-4 list-disc space-y-2 pl-6 text-muted">
-				<li>Usage data and analytics</li>
+				<li>Usage and performance analytics, if you opt in</li>
 				<li>Device information and browser type</li>
 				<li>IP address and location data</li>
 				<li>Cookies and similar tracking technologies</li>
@@ -103,12 +113,29 @@
 		</section>
 
 		<section class="mb-8">
-			<h2 class="mb-4 text-xl font-semibold text-ink">7. Cookies and Tracking</h2>
+			<h2 id="analytics" class="mb-4 scroll-mt-24 text-xl font-semibold text-ink">
+				7. Cookies and analytics
+			</h2>
 			<p class="mb-4 text-muted">
-				We use cookies and similar technologies to enhance your experience, remember your
-				preferences, and analyze usage patterns. You can manage cookie preferences through your
-				browser settings or our cookie consent banner.
+				We use essential cookies for sign-in and account security. If you allow optional analytics,
+				Vercel Web Analytics and Speed Insights measure page visits, feature use and site
+				performance. You can use Purveyors without allowing analytics. We save your choice in this
+				browser’s local storage. You can change it here at any time.
 			</p>
+			<p aria-live="polite" class="mb-2 text-ink">
+				Optional analytics: {$analyticsChoice === 'allowed' ? 'on' : 'off'}
+			</p>
+			<button
+				disabled={!ready}
+				class="mb-4 rounded-md border border-line px-4 py-2 font-medium text-ink"
+				type="button"
+				onclick={() => {
+					failed = !chooseAnalytics($analyticsChoice === 'allowed' ? 'declined' : 'allowed');
+				}}>{$analyticsChoice === 'allowed' ? 'Turn off analytics' : 'Allow analytics'}</button
+			>
+			{#if failed}<p role="alert">
+					Your browser could not save this choice. Analytics are off for this page.
+				</p>{/if}
 			<p class="mb-4 text-muted">
 				For account deletion, we temporarily store a signed reauthentication assertion in a secure,
 				HTTP-only cookie. We clear it after the account-deletion request is accepted. We do not

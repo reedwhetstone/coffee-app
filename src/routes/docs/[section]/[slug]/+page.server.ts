@@ -1,9 +1,10 @@
+import { docsMeta } from '$lib/docs/meta.server';
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { getDocsPage, getDocsSection, getPrevNextDocs } from '$lib/docs/content';
 import { docsMarkdownPath } from '$lib/docs/markdown';
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
 	if (params.section === 'api') {
 		throw redirect(307, 'https://api.purveyors.io/docs');
 	}
@@ -19,6 +20,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	}
 
 	return {
+		meta: docsMeta(url.origin, page),
 		page,
 		navSection: section,
 		prevNext: getPrevNextDocs(params.section, params.slug),

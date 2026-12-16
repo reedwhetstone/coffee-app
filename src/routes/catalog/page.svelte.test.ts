@@ -17,7 +17,7 @@ const { goto, replaceState, pageState, track } = vi.hoisted(() => ({
 	track: vi.fn()
 }));
 
-vi.mock('@vercel/analytics/sveltekit', () => ({ track }));
+vi.mock('$lib/optionalAnalytics', () => ({ track }));
 
 vi.mock('$app/navigation', () => ({ goto, replaceState }));
 vi.mock('$app/state', () => ({ page: pageState }));

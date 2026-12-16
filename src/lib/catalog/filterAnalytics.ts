@@ -1,4 +1,4 @@
-import { track } from '@vercel/analytics/sveltekit';
+import { track } from '$lib/optionalAnalytics';
 
 /**
  * Which catalog filters and sorts get used. Events name the control only

@@ -1,4 +1,4 @@
-import { track } from '@vercel/analytics/sveltekit';
+import { track } from '$lib/optionalAnalytics';
 import { getBillingOffer, type BillingOfferId } from './offers';
 
 export type BillingOfferEvent =

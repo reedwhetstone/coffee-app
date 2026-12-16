@@ -6,8 +6,6 @@
 </script>
 
 <svelte:head>
-	<title>{data.page.title} | Purveyors Docs</title>
-	<meta name="description" content={data.page.summary} />
 	<link rel="alternate" type="text/markdown" href={data.markdownHref} />
 </svelte:head>
 

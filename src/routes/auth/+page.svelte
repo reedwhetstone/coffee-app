@@ -40,6 +40,7 @@
 </script>
 
 <svelte:head>
+	<meta name="robots" content="noindex, follow" />
 	<title>Sign in - Purveyors</title>
 	<meta name="description" content="Sign in to your Purveyors account" />
 </svelte:head>

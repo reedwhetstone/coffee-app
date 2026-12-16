@@ -1,66 +1,44 @@
 <script lang="ts">
-	import { cookieConsent } from '$lib/stores/cookieConsent';
-	import { onMount } from 'svelte';
-
-	let showBanner = $state(false);
-
-	onMount(() => {
-		// Check if we need to show the banner
-		const unsubscribe = cookieConsent.subscribe((state) => {
-			showBanner = cookieConsent.needsConsent(state);
-		});
-
-		return unsubscribe;
-	});
-
-	function handleAccept() {
-		cookieConsent.accept();
-		showBanner = false;
-	}
-
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			handleAccept();
-		}
-	}
+	import { chooseAnalytics } from '$lib/stores/cookieConsent';
 </script>
 
-{#if showBanner}
-	<div
-		class="fixed bottom-0 left-0 right-0 z-50 transform transition-transform duration-300 ease-out"
-		role="dialog"
-		aria-labelledby="cookie-banner-title"
-		aria-describedby="cookie-banner-description"
-	>
-		<div class="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
-			<div class="rounded-lg bg-surface-panel p-4 shadow-lg ring-1 ring-line sm:p-6">
-				<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-					<div class="flex-1">
-						<h3 id="cookie-banner-title" class="text-sm font-semibold text-ink sm:text-base">
-							This app uses cookies
-						</h3>
-						<p id="cookie-banner-description" class="mt-1 text-xs text-muted sm:text-sm">
-							We use essential cookies for authentication and core functionality. No tracking or
-							analytics data is collected.
-							<a href="/contact" class="font-medium text-accent hover:underline"> Learn more </a>
-						</p>
-					</div>
-					<div class="flex flex-col gap-2 sm:flex-row sm:gap-3">
-						<button
-							type="button"
-							onclick={handleAccept}
-							onkeydown={handleKeydown}
-							class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-ink shadow-sm transition-all duration-200 hover:bg-opacity-90 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface-panel sm:px-6 sm:py-2"
-						>
-							Accept cookies
-						</button>
-					</div>
+<div
+	class="fixed bottom-0 left-0 right-0 z-50 transform transition-transform duration-300 ease-out"
+	role="dialog"
+	aria-labelledby="cookie-banner-title"
+	aria-describedby="cookie-banner-description"
+>
+	<div class="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
+		<div class="rounded-lg bg-surface-panel p-4 shadow-lg ring-1 ring-line sm:p-6">
+			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+				<div class="flex-1">
+					<h3 id="cookie-banner-title" class="text-sm font-semibold text-ink sm:text-base">
+						Allow optional analytics?
+					</h3>
+					<p id="cookie-banner-description" class="mt-1 text-xs text-muted sm:text-sm">
+						We use essential cookies for sign-in. With your permission, Vercel measures page visits,
+						feature use and site speed.
+						<a href="/privacy#analytics" class="font-medium text-ink underline">Privacy settings</a>
+					</p>
+				</div>
+				<div class="flex flex-wrap gap-2 sm:flex-nowrap">
+					<button
+						type="button"
+						onclick={() => chooseAnalytics('declined')}
+						class="whitespace-nowrap rounded-md border border-line px-4 py-2 text-sm font-medium text-ink"
+						>Essential only</button
+					>
+					<button
+						type="button"
+						onclick={() => chooseAnalytics('allowed')}
+						class="whitespace-nowrap rounded-md bg-accent px-4 py-2 text-sm font-medium text-ink"
+						>Allow analytics</button
+					>
 				</div>
 			</div>
 		</div>
 	</div>
-{/if}
+</div>
 
 <style>
 	/* Ensure the banner slides up from bottom */

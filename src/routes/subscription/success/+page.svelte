@@ -106,3 +106,4 @@
 		{/if}
 	</div>
 </div>
+<svelte:head><meta name="robots" content="noindex, follow" /></svelte:head>

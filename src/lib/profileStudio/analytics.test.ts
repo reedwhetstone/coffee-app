@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const analyticsMocks = vi.hoisted(() => ({ track: vi.fn() }));
-vi.mock('@vercel/analytics/sveltekit', () => ({ track: analyticsMocks.track }));
+vi.mock('$lib/optionalAnalytics', () => ({ track: analyticsMocks.track }));
 
 import { trackProfileStudioActivation } from './analytics';
 
