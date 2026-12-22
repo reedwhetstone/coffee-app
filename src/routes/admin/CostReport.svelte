@@ -5,8 +5,11 @@
 		'Calculator visits',
 		'First edits',
 		'Valid estimates',
-		'Catalog clicks',
-		'In-stock offers opened'
+		'Catalog clicks after an estimate',
+		'Offers opened after an estimate',
+		'Example catalog clicks',
+		'Offers opened from the example',
+		'Visits that opened any offer'
 	];
 	const channels = ['Direct or no referrer', 'Search', 'Other sites', 'Purveyors', 'Unknown'];
 	const messages = {
@@ -15,8 +18,7 @@
 		unavailable: 'Could not read analytics. Counts are unknown.',
 		empty: 'No events returned. Check collection before interpreting this as no demand.',
 		stale: 'No events from the last two days shown. Check collection before drawing conclusions.',
-		inconsistent:
-			'Some steps exceed the previous count. Rates are hidden because events may be missing.',
+		inconsistent: 'Some counts do not add up. Rates are hidden because events may be missing.',
 
 		ready: ''
 	};
@@ -43,15 +45,15 @@
 			{messages[report.status]}
 		</p>{/if}
 	{#if 'totals' in report}
-		<dl class="my-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+		<dl class="my-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
 			{#each labels as label, i}<div>
 					<dt class="text-sm text-muted">{label}</dt>
 					<dd class="text-2xl font-semibold tabular-nums">{report.totals[i]}</dd>
 				</div>{/each}
 		</dl>
 		{#if report.status === 'ready'}
-			<dl class="grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
-				{#each [['Edits with estimates', 2, 1], ['Estimates leading to offers', 4, 2], ['Visits leading to offers', 4, 0]] as [label, n, d]}
+			<dl class="grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">
+				{#each [['Visits leading to any offer', 7, 0], ['Edits with estimates', 2, 1], ['Estimates leading to offers', 4, 2], ['Example clicks leading to offers', 6, 5]] as [label, n, d]}
 					{@const numerator = report.totals[Number(n)]}
 					{@const denominator = report.totals[Number(d)]}
 					<div>
@@ -77,7 +79,7 @@
 					<div class="mt-2 flex flex-wrap justify-between gap-1">
 						<span>{channel}</span><span class="tabular-nums"
 							>{report.bySource[i][0]} visits · {report.bySource[i][2]} estimates · {report
-								.bySource[i][4]} offers</span
+								.bySource[i][7]} opened an offer</span
 						>
 					</div>
 				{/each}
@@ -98,8 +100,10 @@
 		<summary class="cursor-pointer font-semibold">How visits are counted</summary>
 		<p class="mt-2 leading-relaxed">
 			We count opted-in visits by start date, not unique people. Each step counts once, in order,
-			within 30 minutes in one tab. Reloading starts a new visit. We exclude admins and detected
-			automation. Blocked or delayed events can reduce counts.
+			within 30 minutes in one tab. Example counts cover people who browse before changing anything.
+			Someone can browse the example and later edit it, so example and estimate offers can overlap;
+			the any-offer count includes each visit once. Reloading starts a new visit. We exclude admins
+			and detected automation. Blocked or delayed events can reduce counts.
 		</p>
 	</details>
 </section>

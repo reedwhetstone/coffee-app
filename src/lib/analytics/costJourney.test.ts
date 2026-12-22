@@ -33,11 +33,36 @@ it('deduplicates ordered steps including across midnight and back, without sendi
 	viewedOffer();
 	navigated(catalog, tool);
 	await Promise.resolve();
-	expect(names()).toEqual(['landing', 'edit', 'result', 'catalog', 'offer']);
+	expect(names()).toEqual(['landing', 'edit', 'result', 'catalog', 'any_offer', 'offer']);
 	const calls = vi.mocked(captureStep).mock.calls;
 	expect(new Set(calls.map(([id]) => id)).size).toBe(1);
 	for (const [, , source, cohort] of calls)
 		expect([source, cohort]).toEqual(['internal', '2026-12-15']);
+});
+function openOffer() {
+	const e = new MouseEvent('click');
+	browse(e);
+	navigated(tool, catalog, e);
+	viewedOffer();
+	navigated(catalog, tool);
+}
+it('counts example offers apart from the quote funnel and each visit once overall', async () => {
+	openOffer();
+	openOffer();
+	await Promise.resolve();
+	const example = ['landing', 'example_catalog', 'any_offer', 'example_offer'];
+	expect(names()).toEqual(example);
+	edited(true);
+	openOffer();
+	await Promise.resolve();
+	expect(names()).toEqual([...example, 'edit', 'result', 'catalog', 'offer']);
+	expect(new Set(vi.mocked(captureStep).mock.calls.map(([id]) => id)).size).toBe(1);
+});
+it('counts an offer after an invalid edit only in the overall total', async () => {
+	edited(false);
+	openOffer();
+	await Promise.resolve();
+	expect(names()).toEqual(['landing', 'edit', 'any_offer']);
 });
 it('a canceled click, separate navigation or new tab cannot qualify a later offer', async () => {
 	edited(true);

@@ -11,7 +11,17 @@ const rows = (counts: number[], day = '2026-12-14') =>
 	counts.map((n, i) => [
 		day,
 		'search',
-		'roast_cost_' + ['landing', 'edit', 'result', 'catalog', 'offer'][i],
+		'roast_cost_' +
+			[
+				'landing',
+				'edit',
+				'result',
+				'catalog',
+				'offer',
+				'example_catalog',
+				'example_offer',
+				'any_offer'
+			][i],
 		n
 	]);
 const mockRead = (results: unknown) =>
@@ -25,7 +35,7 @@ it('uses one bounded report and exposes only closed cohorts and aggregates', asy
 		expect(init?.headers).toMatchObject({ authorization: 'Bearer private-token' });
 		return Response.json({
 			columns,
-			results: [...rows([10, 8, 4, 3, 2]), ...rows([87], '2026-12-15')],
+			results: [...rows([10, 8, 4, 3, 2, 5, 4, 5]), ...rows([87], '2026-12-15')],
 			hasMore: false,
 			visitorId: 'never display'
 		});
@@ -36,11 +46,12 @@ it('uses one bounded report and exposes only closed cohorts and aggregates', asy
 		status: 'ready',
 		first: '2026-12-08',
 		last: '2026-12-14',
-		totals: [10, 8, 4, 3, 2]
+		totals: [10, 8, 4, 3, 2, 5, 4, 5]
 	});
 	expect(JSON.stringify(report)).not.toMatch(/private-token|never display/);
 	render(CostReport, { report });
-	for (const s of ['50.0% (4 of 8)', '50.0% (2 of 4)', '20.0% (2 of 10)'])
+	// One visit used both paths, so 2 + 4 offers came from 5 visits.
+	for (const s of ['50.0% (5 of 10)', '50.0% (4 of 8)', '50.0% (2 of 4)', '80.0% (4 of 5)'])
 		expect(screen.getByText(s)).toBeTruthy();
 });
 it('distinguishes missing credentials, no observations, stale counts and failures', async () => {
@@ -67,6 +78,14 @@ it('distinguishes missing credentials, no observations, stale counts and failure
 	]) {
 		expect((await costReport(now, request, config)).status).toBe('unavailable');
 	}
+});
+it.each([
+	['example clicks above visits', [2, 1, 1, 1, 1, 3, 1, 1]],
+	['example offers above example clicks', [9, 1, 1, 1, 1, 2, 3, 3]],
+	['any offers above visits', [2, 1, 1, 1, 1, 1, 1, 3]],
+	['any offers below one path', [9, 4, 4, 4, 4, 3, 3, 3]]
+])('hides rates when counts conflict: %s', async (_, counts) => {
+	expect((await costReport(now, mockRead(rows(counts)), config)).status).toBe('inconsistent');
 });
 it.each(['anonymous', 'member', 'admin'])(
 	'checks the cookie role before fetching: %s',

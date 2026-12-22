@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 test('signed-out requests cannot read private pages or comparisons', async ({ request }) => {
 	for (const path of ['/beans', '/profit', '/roast', '/chat', '/admin', '/dashboard']) {
@@ -199,9 +200,7 @@ test('bag cost follows the coffee quote, not a second coffee entry', async ({ pa
 	await expect(bag).not.toContainText('$10.00');
 });
 
-test('only an opted-in edit and catalog handoff count a visible stocked offer', async ({
-	page
-}) => {
+async function captureCalculatorEvents(page: Page) {
 	const events: { event: string; properties: unknown; distinct_id: string; options: unknown }[] =
 		[];
 	await page.route('https://us.i.posthog.com/**', (route) => {
@@ -220,8 +219,17 @@ test('only an opted-in edit and catalog handoff count a visible stocked offer', 
 		Object.defineProperty(navigator, 'webdriver', { get: () => false });
 		Object.defineProperty(navigator, 'userAgent', { get: () => 'Chrome/152' });
 	});
+	return events;
+}
+
+test('only an opted-in edit and catalog handoff count a visible stocked offer', async ({
+	page
+}) => {
+	const events = await captureCalculatorEvents(page);
 	const names = () => events.map((x) => x.event).sort();
-	const expected = ['landing', 'edit', 'result', 'catalog', 'offer'].map((k) => 'roast_cost_' + k);
+	const expected = ['landing', 'edit', 'result', 'catalog', 'offer', 'any_offer'].map(
+		(k) => 'roast_cost_' + k
+	);
 	await page.goto('/tools/green-to-roasted-cost');
 	const freight = page.getByLabel('Total shipping');
 	await freight.fill('9843.21');
@@ -251,4 +259,30 @@ test('only an opted-in edit and catalog handoff count a visible stocked offer', 
 	await page.goBack();
 	await expect(page.getByLabel('Total shipping')).toBeVisible();
 	expect(names()).toEqual([...expected].sort());
+});
+
+test('opening an offer from the untouched example counts apart from an edited quote', async ({
+	page
+}) => {
+	const events = await captureCalculatorEvents(page);
+	const names = () => events.map((x) => x.event).sort();
+	const prefix = (keys: string[]) => keys.map((k) => 'roast_cost_' + k).sort();
+	const openOffer = async () => {
+		await page.getByRole('link', { name: 'Browse live offers' }).click();
+		await page.getByRole('button', { name: 'View details for Brazil Lot' }).click();
+		await expect(page.getByRole('tab', { name: 'Pricing' })).toBeVisible();
+	};
+	await page.goto('/tools/green-to-roasted-cost');
+	await page.getByRole('button', { name: 'Allow analytics' }).click();
+	await expect.poll(names).toEqual(prefix(['landing']));
+	await openOffer();
+	const example = ['landing', 'example_catalog', 'example_offer', 'any_offer'];
+	await expect.poll(names).toEqual(prefix(example));
+
+	// Editing later in the same visit adds the quote funnel without a second overall offer.
+	await page.goBack();
+	await page.getByLabel('Total shipping').fill('11');
+	await openOffer();
+	await expect.poll(names).toEqual(prefix([...example, 'edit', 'result', 'catalog', 'offer']));
+	expect(new Set(events.map((e) => e.distinct_id)).size).toBe(1);
 });

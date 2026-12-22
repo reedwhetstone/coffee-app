@@ -1,6 +1,6 @@
 import { env } from '$env/dynamic/public';
 import { analyticsAllowed } from '$lib/stores/cookieConsent';
-import { type Source, type Stage } from './costStages';
+import { type Handoff, type Source, type Stage } from './costStages';
 
 export function posthogRegion() {
 	const region = env.PUBLIC_POSTHOG_REGION;
@@ -12,7 +12,12 @@ export function captureConfigured() {
 
 // Use the documented Capture API, not a site-wide SDK. The request has no page
 // URL, referrer, account identity, default properties or persistent device ID.
-export async function captureStep(id: string, stage: Stage, source: Source, cohort: string) {
+export async function captureStep(
+	id: string,
+	stage: Stage | Handoff,
+	source: Source,
+	cohort: string
+) {
 	if (!analyticsAllowed() || !captureConfigured()) return;
 	const timestamp = new Date().toISOString();
 	await fetch(`https://${posthogRegion()}.i.posthog.com/i/v1/analytics/events`, {

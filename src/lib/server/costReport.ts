@@ -1,10 +1,11 @@
 import { env } from '$env/dynamic/private';
 import { captureConfigured, posthogRegion } from '$lib/analytics/posthog';
-import { journeyMs, sources, stages } from '$lib/analytics/costStages';
+import { handoffs, journeyMs, sources, stages } from '$lib/analytics/costStages';
 
 const day = 86_400_000;
 const date = (t: number) => new Date(t).toISOString().slice(0, 10);
-const buckets = () => sources.map(() => stages.map(() => 0));
+const steps = [...stages, ...handoffs];
+const buckets = () => sources.map(() => steps.map(() => 0));
 const columns = ['cohort', 'channel', 'step', 'visits'];
 
 // The published PostHog endpoint returns one small aggregate, never visitor records.
@@ -27,7 +28,7 @@ function decode(payload: unknown, dates: string[]) {
 		if (!row || typeof row !== 'object') return null;
 		const [cohort, channel, step, n] = Array.isArray(row) ? row : columns.map((k) => row[k]);
 		const i = sources.indexOf(channel);
-		const s = stages.findIndex((name) => 'roast_cost_' + name === step);
+		const s = steps.findIndex((name) => 'roast_cost_' + name === step);
 		if (
 			typeof cohort !== 'string' ||
 			!/^\d{4}-\d{2}-\d{2}$/.test(cohort) ||
@@ -87,7 +88,7 @@ export async function costReport(
 		groups = null;
 	}
 	if (!groups) return { ...window, status: 'unavailable' as const };
-	const totals = stages.map(() => 0);
+	const totals = steps.map(() => 0);
 	const bySource = buckets();
 	let inconsistent = false;
 	const observed: string[] = [];
@@ -95,11 +96,22 @@ export async function costReport(
 		if (rows.some((row) => row.some((n) => n > 0))) observed.push(dates[d]);
 		rows.forEach((row, i) =>
 			row.forEach((n, s) => {
-				if (s && n > row[s - 1]) inconsistent = true;
+				if (s && s < stages.length && n > row[s - 1]) inconsistent = true;
 				bySource[i][s] += n;
 				totals[s] += n;
 			})
 		);
+		for (const row of rows) {
+			const [landing, , , , offer, exampleCatalog, exampleOffer, anyOffer] = row;
+			// Offer paths can overlap, so the total is at least the larger one, not their sum.
+			if (
+				exampleCatalog > landing ||
+				exampleOffer > exampleCatalog ||
+				anyOffer > landing ||
+				anyOffer < Math.max(offer, exampleOffer)
+			)
+				inconsistent = true;
+		}
 	});
 	const latest = observed.at(-1) ?? null;
 	const status = inconsistent

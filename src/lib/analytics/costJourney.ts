@@ -1,16 +1,23 @@
 import { captureStep } from './posthog';
 import { analyticsAllowed } from '$lib/stores/cookieConsent';
-import { stages, journeyMs, type Source } from './costStages';
+import { stages, journeyMs, type Handoff, type Source, type Stage } from './costStages';
 
 const tool = '/tools/green-to-roasted-cost';
 // One document's in-memory journey. No account identifier, quote, persistent storage or cross-tab join.
-type Journey = { id: string; started: number; source: Source; step: number };
+type Journey = {
+	id: string;
+	started: number;
+	source: Source;
+	step: number;
+	handoffs: Set<Handoff>;
+};
+type Origin = 'example' | 'edited';
 let current: Journey | undefined;
 let path = '';
 let eligible = false;
 let internal = false;
-let pending = new WeakSet<Event>();
-let arrived = false;
+let pending = new WeakMap<Event, Origin>();
+let arrived: Origin | undefined;
 
 export function sourceFor(referrer: string, origin: string): Source {
 	if (!referrer) return 'direct';
@@ -30,8 +37,8 @@ export function sourceFor(referrer: string, origin: string): Source {
 
 function clear() {
 	current = undefined;
-	pending = new WeakSet<Event>();
-	arrived = false;
+	pending = new WeakMap<Event, Origin>();
+	arrived = undefined;
 }
 
 function active() {
@@ -40,24 +47,30 @@ function active() {
 	return current;
 }
 
-function advance(step: number) {
-	const j = active();
-	if (!j || j.step + 1 !== step || document.visibilityState !== 'visible') return;
-	j.step = step;
+function send(j: Journey, stage: Stage | Handoff) {
 	// Recheck consent and expiration before the queued send. No retries after withdrawal.
 	void Promise.resolve()
 		.then(() => {
 			if (active() === j)
-				return captureStep(
-					j.id,
-					stages[step],
-					j.source,
-					new Date(j.started).toISOString().slice(0, 10)
-				);
+				return captureStep(j.id, stage, j.source, new Date(j.started).toISOString().slice(0, 10));
 		})
 		.catch(() => {
 			/* Analytics is optional. */
 		});
+}
+
+function advance(step: number) {
+	const j = active();
+	if (!j || j.step + 1 !== step || document.visibilityState !== 'visible') return;
+	j.step = step;
+	send(j, stages[step]);
+}
+
+function once(handoff: Handoff) {
+	const j = active();
+	if (!j || j.handoffs.has(handoff) || document.visibilityState !== 'visible') return;
+	j.handoffs.add(handoff);
+	send(j, handoff);
 }
 
 export function eligibility(allowed: boolean) {
@@ -83,7 +96,8 @@ export function landing() {
 		id: crypto.randomUUID(),
 		started: Date.now(),
 		source: internal ? 'internal' : sourceFor(document.referrer, location.origin),
-		step: -1
+		step: -1,
+		handoffs: new Set()
 	};
 	advance(0);
 }
@@ -91,9 +105,9 @@ export function landing() {
 export function navigated(from: string | undefined, to: string, click?: Event) {
 	path = to;
 	internal = !!from;
-	if (to !== '/catalog') arrived = false;
-	else if (from !== '/catalog') arrived = from === tool && !!click && pending.has(click);
-	pending = new WeakSet<Event>();
+	if (to !== '/catalog') arrived = undefined;
+	else if (from !== '/catalog') arrived = from === tool && click ? pending.get(click) : undefined;
+	pending = new WeakMap<Event, Origin>();
 	landing();
 }
 
@@ -115,10 +129,18 @@ export function browse(event: MouseEvent) {
 		event.altKey
 	)
 		return;
-	advance(3);
-	if (active()?.step === 3) pending.add(event);
+	const j = active();
+	if (!j) return;
+	const origin = j.step < 1 ? 'example' : 'edited';
+	if (origin === 'example') once('example_catalog');
+	else advance(3);
+	pending.set(event, origin);
 }
 
 export function viewedOffer() {
-	if (path === '/catalog' && arrived) advance(4);
+	if (path !== '/catalog' || !arrived) return;
+	const origin = arrived;
+	once('any_offer');
+	if (origin === 'example') once('example_offer');
+	else advance(4);
 }
