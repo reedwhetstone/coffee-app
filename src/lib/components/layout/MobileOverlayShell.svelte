@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { panelKeyboard } from '$lib/utils/panelKeyboard';
 	import { fade, fly } from 'svelte/transition';
 	import type { Snippet } from 'svelte';
 
@@ -32,86 +32,17 @@
 	}
 
 	let dialogElement = $state<HTMLDivElement | null>(null);
-	let previouslyFocusedElement = $state<HTMLElement | null>(null);
-
-	function getFocusableElements(): HTMLElement[] {
-		if (!dialogElement) return [];
-
-		return Array.from(
-			dialogElement.querySelectorAll<HTMLElement>(
-				'summary, a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-			)
-		).filter(
-			(element) =>
-				!element.hasAttribute('disabled') &&
-				(element.tabIndex !== -1 ||
-					(element.matches('summary') && !element.hasAttribute('tabindex'))) &&
-				!element.closest('[hidden], [inert]') &&
-				(!element.closest('details:not([open])') ||
-					element === element.closest('details:not([open])')?.querySelector(':scope > summary'))
-		);
-	}
-
-	async function focusDialog() {
-		await tick();
-		const [firstFocusable] = getFocusableElements();
-		(firstFocusable ?? dialogElement)?.focus();
-	}
 
 	$effect(() => {
-		if (!open || typeof document === 'undefined') return;
-
-		previouslyFocusedElement =
-			document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		if (!open || !dialogElement) return;
 		const previousOverflow = document.body.style.overflow;
 		document.body.style.overflow = 'hidden';
-		void focusDialog();
-
+		const release = panelKeyboard(dialogElement, { close: () => onClose() });
 		return () => {
 			document.body.style.overflow = previousOverflow;
-			if (previouslyFocusedElement?.isConnected) {
-				previouslyFocusedElement.focus();
-			}
+			release();
 		};
 	});
-
-	function handleKeydown(event: KeyboardEvent) {
-		if (!open || event.defaultPrevented) return;
-		const owner = (event.target as HTMLElement)?.closest('[role="dialog"]');
-		if (owner && owner !== dialogElement) return;
-
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			onClose();
-			return;
-		}
-
-		if (event.key !== 'Tab') return;
-
-		const focusableElements = getFocusableElements();
-		if (focusableElements.length === 0) {
-			event.preventDefault();
-			dialogElement?.focus();
-			return;
-		}
-
-		const firstFocusable = focusableElements[0];
-		const lastFocusable = focusableElements[focusableElements.length - 1];
-		const activeElement = document.activeElement;
-
-		if (event.shiftKey) {
-			if (activeElement === firstFocusable || activeElement === dialogElement) {
-				event.preventDefault();
-				lastFocusable.focus();
-			}
-			return;
-		}
-
-		if (activeElement === lastFocusable) {
-			event.preventDefault();
-			firstFocusable.focus();
-		}
-	}
 </script>
 
 {#if open || keepMounted}
@@ -148,7 +79,6 @@
 				aria-label={label}
 				aria-labelledby={labelledBy}
 				tabindex="-1"
-				onkeydown={handleKeydown}
 				transition:fly={{
 					x: variant === 'drawer' || (variant === 'sheet-drawer' && isWide()) ? 28 : 0,
 					y: variant === 'sheet' || (variant === 'sheet-drawer' && !isWide()) ? 28 : 0,
