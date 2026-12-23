@@ -43,7 +43,8 @@ export async function captureStep(
 					distinct_id: id,
 					timestamp,
 					options: { process_person_profile: false },
-					properties: { cohort, source }
+					// PostHog otherwise adds a location derived from the request's IP address.
+					properties: { cohort, source, $geoip_disable: true }
 				}
 			]
 		})

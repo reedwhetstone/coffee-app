@@ -252,7 +252,8 @@ test('only an opted-in edit and catalog handoff count a visible stocked offer', 
 	for (const event of events) {
 		expect(event.properties).toEqual({
 			cohort: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-			source: 'direct'
+			source: 'direct',
+			$geoip_disable: true
 		});
 		expect(event.options).toEqual({ process_person_profile: false });
 	}
