@@ -5,6 +5,10 @@ import {
 	type ParchmentCredentialMode,
 	type ParchmentPreferHandling
 } from '$lib/server/parchmentClient';
+import {
+	stripUnentitledSourcingParams,
+	type CatalogAccessCapabilities
+} from '$lib/server/catalogAccess';
 import { toParchmentCatalogQuery, type CatalogQueryValue } from '$lib/catalog/parchmentQuery';
 
 /**
@@ -151,6 +155,8 @@ export function forwardCatalogUpstreamHeaders(upstream: Response, into: Headers)
 }
 
 export interface CatalogListProxyResult {
+	/** Requested filters left out of the upstream call because the caller may not use them. */
+	strippedFilters?: string[];
 	status: number;
 	body: unknown;
 	upstream: Response;
@@ -215,6 +221,8 @@ export interface ProxyCatalogListOptions {
 	 * web/BFF routes use lenient handling for graceful UI degradation.
 	 */
 	preferHandling?: ParchmentPreferHandling;
+	/** What the caller may filter on; see {@link stripUnentitledSourcingParams}. */
+	access?: Pick<CatalogAccessCapabilities, 'canUseAdvancedFilters'>;
 }
 
 /** Keep the broad visibility flag coherent with the narrower wholesale-only scope. */
@@ -239,7 +247,10 @@ export async function proxyCatalogList(
 	event: RequestEvent,
 	options: ProxyCatalogListOptions = {}
 ): Promise<CatalogListProxyResult> {
-	const query = toCatalogListQuery(event.url) as Record<string, string | string[]>;
+	const requested = toCatalogListQuery(event.url) as Record<string, string | string[]>;
+	const { query, stripped } = options.access
+		? stripUnentitledSourcingParams(requested, options.access)
+		: { query: requested, stripped: [] };
 
 	// Restore the legacy full-list contract: an unparameterized request injects a
 	// high default limit so callers that never paged (and relied on the old
@@ -265,7 +276,8 @@ export async function proxyCatalogList(
 	return {
 		status: response.status,
 		body: error ?? data,
-		upstream: response
+		upstream: response,
+		strippedFilters: stripped
 	};
 }
 
@@ -277,13 +289,17 @@ export async function proxyCatalogList(
  */
 export async function proxyCatalogMap(
 	event: RequestEvent,
-	options: Pick<ProxyCatalogListOptions, 'mode' | 'preferHandling'> = {}
+	options: Pick<ProxyCatalogListOptions, 'mode' | 'preferHandling' | 'access'> = {}
 ): Promise<CatalogMapProxyResult> {
 	const client = await createParchmentServerClient(event, {
 		mode: options.mode ?? 'session',
 		preferHandling: options.preferHandling ?? 'inherit'
 	});
-	const { data, error, response } = await client.catalog.map(toCatalogMapQuery(event.url));
+	const requested = toCatalogMapQuery(event.url);
+	const query = options.access
+		? stripUnentitledSourcingParams({ ...requested }, options.access).query
+		: requested;
+	const { data, error, response } = await client.catalog.map(query);
 
 	return {
 		status: response.status,

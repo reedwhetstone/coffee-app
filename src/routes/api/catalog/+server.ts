@@ -8,7 +8,18 @@ import {
 import { MAX_CATALOG_PAGE_LIMIT } from '$lib/constants/catalog';
 import { isApiKeyPrincipal, resolvePrincipal } from '$lib/server/principal';
 import { resolveCatalogCredentialMode } from '$lib/server/parchmentClient';
+import {
+	createCatalogAccessDeniedNotice,
+	resolveCatalogAccessCapabilities,
+	type CatalogAccessDeniedNotice
+} from '$lib/server/catalogAccess';
 import { applyBffCatalogCacheHeaders, applyBffCatalogNoStore } from '$lib/server/cacheHeaders';
+
+function withNotice(meta: unknown, notice: CatalogAccessDeniedNotice): Record<string, unknown> {
+	const known: Record<string, unknown> = meta && typeof meta === 'object' ? { ...meta } : {};
+	const notices: unknown[] = Array.isArray(known.notices) ? known.notices : [];
+	return { ...known, notices: [...notices, notice] };
+}
 
 // First-party in-app catalog endpoint — proxies the canonical Parchment
 // /v1/catalog surface for browser/SSR UI refreshes (ADR-007, PADR-0015). The
@@ -40,7 +51,8 @@ export const GET: RequestHandler = async (event) => {
 			defaultLimit: MAX_CATALOG_PAGE_LIMIT,
 			defaultShowWholesale: true,
 			mode: resolveCatalogCredentialMode(event.locals),
-			preferHandling: isApiKeyPrincipal(principal) ? 'inherit' : 'lenient'
+			preferHandling: isApiKeyPrincipal(principal) ? 'inherit' : 'lenient',
+			access: resolveCatalogAccessCapabilities({ principal })
 		});
 	} catch (error) {
 		// When Parchment is unconfigured (e.g. CI/preview environments without
@@ -62,7 +74,7 @@ export const GET: RequestHandler = async (event) => {
 		return jsonResponse(body, { status, headers });
 	}
 
-	const { status, body, upstream } = proxied;
+	const { status, body, upstream, strippedFilters } = proxied;
 	forwardCatalogUpstreamHeaders(upstream, headers);
 
 	if (status >= 400) {
@@ -76,10 +88,15 @@ export const GET: RequestHandler = async (event) => {
 	applyBffCatalogCacheHeaders(headers, principal.isAuthenticated);
 
 	const canonical = body as { data?: unknown; pagination?: unknown; meta?: unknown };
+	// Say what was left out, so the page stops showing that filter as active.
+	const notice = createCatalogAccessDeniedNotice({
+		isAuthenticated: principal.isAuthenticated,
+		premiumDiscoveryParams: strippedFilters
+	});
 	const legacyBody = {
 		data: canonical.data,
 		pagination: canonical.pagination,
-		meta: canonical.meta
+		meta: notice ? withNotice(canonical.meta, notice) : canonical.meta
 	};
 
 	return jsonResponse(legacyBody, { status, headers });

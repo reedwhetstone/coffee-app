@@ -1,4 +1,5 @@
-import type { CatalogFilterValue } from '$lib/catalog/urlState';
+import { readGrowerSelection, type CatalogFilterValue } from '$lib/catalog/urlState';
+import { growerSelectionLabel } from '$lib/catalog/growers';
 import type {
 	CatalogFacetCount,
 	CatalogFilterVocabulary,
@@ -46,6 +47,8 @@ export function catalogFilterLock(
 		| 'transparency'
 		| 'grading'
 		| 'elevation'
+		| 'certification'
+		| 'grower'
 		| 'score'
 		| 'wholesaleOnly'
 		| 'advancedSort'
@@ -93,6 +96,14 @@ export function catalogFilterLock(
 			return access.canUseAdvancedFilters
 				? null
 				: { reason: 'Members filter by growing elevation.', ...MEMBER_LOCK };
+		case 'certification':
+			return access.canUseAdvancedFilters
+				? null
+				: { reason: 'Members filter by the certifications a supplier states.', ...MEMBER_LOCK };
+		case 'grower':
+			return access.canUseAdvancedFilters
+				? null
+				: { reason: 'Members search by farm, producer, co-op or mill.', ...MEMBER_LOCK };
 		case 'score':
 			return access.canUsePriceScoreRanges
 				? null
@@ -415,6 +426,7 @@ const LIST_FILTERS: ReadonlyArray<
 	['country', 'Origin', false],
 	['region', 'Region', true],
 	['source', 'Supplier', true],
+	['certification', 'Certification', true],
 	['drying_method_code', 'Drying', true, 'drying_methods'],
 	['variety_code', 'Variety', true, 'varieties'],
 	['species_code', 'Species', true, 'species']
@@ -472,6 +484,16 @@ export function describeActiveCatalogFilters(
 				inPanel
 			});
 		}
+	}
+
+	const grower = readGrowerSelection(filters.grower);
+	if (grower) {
+		chips.push({
+			id: 'grower',
+			label: `Farm or producer: ${growerSelectionLabel(grower)}`,
+			remove: clear('grower'),
+			inPanel: true
+		});
 	}
 
 	if (Array.isArray(filters.grade_code)) {

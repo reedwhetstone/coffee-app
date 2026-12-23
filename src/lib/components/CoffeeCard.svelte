@@ -27,6 +27,7 @@
 		type CatalogProofSummary
 	} from '$lib/catalog/proofSummary';
 	import { getPurveyorScoreSummary } from '$lib/catalog/purveyorScore';
+	import { sourcingFacts } from '$lib/catalog/growers';
 	import { dryingDisplay, varietyDisplay } from '$lib/catalog/taxonomyDisplay';
 	import type { LotPriceContext, LotPriceTier } from '$lib/catalog/priceContext';
 	import { getDecafPresentation } from '$lib/catalog/decafPresentation';
@@ -310,6 +311,7 @@
 			'Origin unavailable'
 	);
 	let variety = $derived(varietyDisplay(coffee));
+	let sourcing = $derived(sourcingFacts(coffee));
 	let longLocationSummary = $derived.by(
 		() =>
 			[coffee.continent, coffee.country, coffee.region].filter(Boolean).join(' > ') ||
@@ -941,6 +943,12 @@
 											{/if}
 										</div>
 									{/if}
+									{#each sourcing as fact (fact.label)}
+										<div>
+											<dt class="font-semibold text-ink">{fact.label}</dt>
+											<dd class="break-words text-muted">{fact.value}</dd>
+										</div>
+									{/each}
 									{#if coffee.grade}
 										<div>
 											<dt class="font-semibold text-ink">Grade / elevation</dt>

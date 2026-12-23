@@ -10,7 +10,10 @@ export const PREMIUM_DISCOVERY_FILTER_KEYS = [
 	'lab_analyzed',
 	'screen_size',
 	'moisture_max',
-	'score_protocol'
+	'score_protocol',
+	// Certification and farm-or-producer names.
+	'certification',
+	'grower'
 ] as const;
 
 /** Stable URL params that request paid discovery leverage. */
@@ -28,5 +31,15 @@ export const PREMIUM_DISCOVERY_QUERY_KEYS = [
 	'screen_max',
 	'include_unknown_screen',
 	'moisture_max',
-	'score_protocol'
+	'score_protocol',
+	'certification',
+	'grower'
+] as const;
+
+/** Parchment's params for the certification and farm-or-producer filters. */
+export const SOURCING_PARCHMENT_PARAMS = [
+	'certification',
+	'grower',
+	'growerMatch',
+	'growerCountry'
 ] as const;

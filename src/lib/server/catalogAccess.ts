@@ -2,7 +2,8 @@ import type { ApiPlan, RequestPrincipal } from '$lib/server/principal';
 import { checkRole, type UserRole } from '$lib/types/auth.types';
 import {
 	PREMIUM_DISCOVERY_FILTER_KEYS,
-	PREMIUM_DISCOVERY_QUERY_KEYS
+	PREMIUM_DISCOVERY_QUERY_KEYS,
+	SOURCING_PARCHMENT_PARAMS
 } from '$lib/catalog/accessPolicy';
 
 export interface CatalogAccessCapabilities {
@@ -133,6 +134,24 @@ export function getRequestedPremiumDiscoveryParams(searchParams: URLSearchParams
 	return PREMIUM_DISCOVERY_QUERY_KEYS.filter((key) => hasNonEmptyParamValue(searchParams, key));
 }
 
+/**
+ * Drops the certification and farm-or-producer params for a caller who may not
+ * use them, and names the filters dropped. Parchment answers a signed-in
+ * request carrying them with a 403 for the whole request, so they are removed
+ * before the call.
+ */
+export function stripUnentitledSourcingParams<T>(
+	query: Record<string, T>,
+	access: Pick<CatalogAccessCapabilities, 'canUseAdvancedFilters'>
+): { query: Record<string, T>; stripped: string[] } {
+	if (access.canUseAdvancedFilters) return { query, stripped: [] };
+	const params: readonly string[] = SOURCING_PARCHMENT_PARAMS;
+	return {
+		query: Object.fromEntries(Object.entries(query).filter(([key]) => !params.includes(key))),
+		stripped: ['certification', 'grower'].filter((key) => key in query)
+	};
+}
+
 export function createCatalogAccessDeniedNotice(input: {
 	isAuthenticated: boolean;
 	processParams?: string[];
@@ -167,9 +186,10 @@ export function createCatalogAccessDeniedNotice(input: {
 		processParams.length === 0 &&
 		!advancedSortRequested
 	) {
-		authMessage = 'Grade, elevation, and other detail filters require a member account.';
+		authMessage =
+			'Grade, certification, farm, elevation, and other detail filters require a member account.';
 		entitlementMessage =
-			'Grade, elevation, and other detail filters are available to members and customer API keys.';
+			'Grade, certification, farm, elevation, and other detail filters are available to members and customer API keys.';
 	} else if (
 		advancedSortRequested &&
 		processParams.length === 0 &&

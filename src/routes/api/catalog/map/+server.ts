@@ -7,6 +7,7 @@ import {
 } from '$lib/server/catalogProxy';
 import { resolvePrincipal } from '$lib/server/principal';
 import { resolveCatalogCredentialMode } from '$lib/server/parchmentClient';
+import { resolveCatalogAccessCapabilities } from '$lib/server/catalogAccess';
 import { applyBffCatalogCacheHeaders, applyBffCatalogNoStore } from '$lib/server/cacheHeaders';
 
 /**
@@ -15,7 +16,9 @@ import { applyBffCatalogCacheHeaders, applyBffCatalogNoStore } from '$lib/server
  * The browser never receives a Parchment credential and never calls the public
  * API directly. Anonymous website requests use the server-held public-demo key;
  * signed-in requests forward the canonical httpOnly session credential. The
- * response is relayed without local aggregation or authorization policy.
+ * response is relayed without local aggregation. The certification and grower
+ * filters are removed for callers who may not use them, because Parchment
+ * refuses the whole request otherwise.
  */
 export const GET: RequestHandler = async (event) => {
 	const headers = new Headers({ 'X-Purveyors-Canonical-Resource': '/v1/catalog/map' });
@@ -40,7 +43,8 @@ export const GET: RequestHandler = async (event) => {
 	try {
 		const proxied = await proxyCatalogMap(event, {
 			mode: resolveCatalogCredentialMode(event.locals),
-			preferHandling: 'lenient'
+			preferHandling: 'lenient',
+			access: resolveCatalogAccessCapabilities({ principal })
 		});
 		forwardCatalogUpstreamHeaders(proxied.upstream, headers);
 

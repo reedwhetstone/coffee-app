@@ -28,6 +28,24 @@ export interface CatalogGradeEntry {
 	sort_order: number;
 }
 
+export type CatalogGrowerKind = 'farm' | 'producer' | 'co-op' | 'mill';
+
+/** One farm, producer, co-op or mill name in one country. */
+export interface CatalogGrowerSuggestion {
+	/** The supplier's spelling. */
+	name: string;
+	country: string | null;
+	kinds: CatalogGrowerKind[];
+	count: number;
+}
+
+/** Returned by `/api/catalog/filters?growers=1`, read only when the control needs it. */
+export interface CatalogGrowerOptions {
+	suggestions: CatalogGrowerSuggestion[];
+	/** Coffees matching the other active filters that name no farm or producer. */
+	unnamedCoffeeCount: number;
+}
+
 export interface CatalogFilterOptions {
 	values: Record<string, string[]>;
 	facets: Record<string, CatalogFacetCount[]>;
