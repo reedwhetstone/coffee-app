@@ -37,7 +37,7 @@ test('a member filters by farm and certification, shares the link and sees both 
 	await panel.getByRole('checkbox', { name: /Organic/ }).check();
 	await expect(panel.getByRole('button', { name: 'Show 1 coffee' })).toBeVisible();
 	await panel.getByRole('button', { name: 'Show 1 coffee' }).click();
-	await expect(page).toHaveURL(new RegExp(LINK.replace(/[?+]/g, '\\$&')));
+	await expect(page).toHaveURL(LINK);
 
 	// Reloading while the last reads are in flight would log them as failures.
 	await page.waitForLoadState('networkidle');

@@ -40,6 +40,39 @@ function readSuggestion(entry: unknown): CatalogGrowerSuggestion | null {
 }
 
 /**
+ * Parchment lists a name whose country is not stated as its own entry, but can
+ * only select it by name, which finds that name in every country. Such an entry
+ * therefore counts the name everywhere, so it says what choosing it returns.
+ */
+function countNamesInAnyCountry(
+	suggestions: readonly CatalogGrowerSuggestion[]
+): CatalogGrowerSuggestion[] {
+	const everywhere = new Map(
+		suggestions
+			.filter((entry) => entry.country === null)
+			.map((entry) => [entry.name, { count: 0, kinds: new Set<CatalogGrowerKind>() }])
+	);
+	if (everywhere.size === 0) return [...suggestions];
+	// A coffee has one country, so the entries for one name never share a coffee.
+	for (const { name, kinds, count } of suggestions) {
+		const total = everywhere.get(name);
+		if (!total) continue;
+		total.count += count;
+		for (const kind of kinds) total.kinds.add(kind);
+	}
+	return suggestions
+		.map((entry) => {
+			const total = entry.country === null ? everywhere.get(entry.name) : undefined;
+			if (!total) return entry;
+			const kinds = (Object.keys(KIND_LABELS) as CatalogGrowerKind[]).filter((kind) =>
+				total.kinds.has(kind)
+			);
+			return { ...entry, kinds, count: total.count };
+		})
+		.sort((a, b) => b.count - a.count);
+}
+
+/**
  * The `growers` block of a Parchment facets response, or null when the
  * response has none. Checked here because an API without the block answers
  * with everything else, and the control then has to say so.
@@ -50,9 +83,11 @@ export function readGrowerOptions(response: unknown): CatalogGrowerOptions | nul
 	const { suggestions, unnamed_coffee_count: unnamed } = growers as Record<string, unknown>;
 	if (!Array.isArray(suggestions) || typeof unnamed !== 'number') return null;
 	return {
-		suggestions: suggestions
-			.map(readSuggestion)
-			.filter((entry): entry is CatalogGrowerSuggestion => entry !== null),
+		suggestions: countNamesInAnyCountry(
+			suggestions
+				.map(readSuggestion)
+				.filter((entry): entry is CatalogGrowerSuggestion => entry !== null)
+		),
 		unnamedCoffeeCount: unnamed
 	};
 }
@@ -98,10 +133,10 @@ export function matchGrowerSuggestions(
 /** "Farm, mill · Colombia", shown beside a suggested name. */
 export function growerSuggestionDetail(entry: CatalogGrowerSuggestion): string {
 	const kinds = entry.kinds.map((kind) => KIND_LABELS[kind]).join(', ');
-	return [kinds, entry.country ?? 'Country not stated'].filter(Boolean).join(' · ');
+	return [kinds, entry.country ?? 'Any country'].filter(Boolean).join(' · ');
 }
 
-/** Selects exactly this name in this country. */
+/** Selects exactly this name, in its country or, without one, in any country. */
 export function selectGrowerSuggestion(entry: CatalogGrowerSuggestion): CatalogGrowerSelection {
 	return {
 		name: entry.name,

@@ -30,10 +30,11 @@ export interface CatalogGradeEntry {
 
 export type CatalogGrowerKind = 'farm' | 'producer' | 'co-op' | 'mill';
 
-/** One farm, producer, co-op or mill name in one country. */
+/** One farm, producer, co-op or mill name, in one country or in any. */
 export interface CatalogGrowerSuggestion {
 	/** The supplier's spelling. */
 	name: string;
+	/** Null selects the name in every country, and `count` covers them all. */
 	country: string | null;
 	kinds: CatalogGrowerKind[];
 	count: number;

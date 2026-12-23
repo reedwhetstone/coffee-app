@@ -17,7 +17,7 @@
 
 	/**
 	 * One search over farm, producer, co-op and mill names. Choosing a suggestion
-	 * selects that exact name in that country; any other text is searched for
+	 * selects that exact name in the country shown; any other text is searched for
 	 * within names.
 	 */
 	interface Props {

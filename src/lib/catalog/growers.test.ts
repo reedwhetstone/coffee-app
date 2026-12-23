@@ -36,6 +36,29 @@ describe('grower names', () => {
 		});
 	});
 
+	it('counts a name without a country everywhere, as selecting it finds it everywhere', () => {
+		const read = readGrowerOptions({
+			growers: {
+				suggestions: [
+					{ name: 'La Esperanza', country: 'Colombia', kinds: ['mill'], count: 4 },
+					{ name: 'Finca B', country: 'Peru', kinds: ['farm'], count: 3 },
+					{ name: 'La Esperanza', country: 'Guatemala', kinds: ['farm'], count: 2 },
+					{ name: 'La Esperanza', country: null, kinds: ['farm'], count: 1 },
+					{ name: 'la esperanza', country: 'Peru', kinds: ['farm'], count: 1 }
+				],
+				unnamed_coffee_count: 0
+			}
+		});
+		// Most coffees first; another spelling is another name.
+		expect(read?.suggestions).toEqual([
+			{ name: 'La Esperanza', country: null, kinds: ['farm', 'mill'], count: 7 },
+			{ name: 'La Esperanza', country: 'Colombia', kinds: ['mill'], count: 4 },
+			{ name: 'Finca B', country: 'Peru', kinds: ['farm'], count: 3 },
+			{ name: 'La Esperanza', country: 'Guatemala', kinds: ['farm'], count: 2 },
+			{ name: 'la esperanza', country: 'Peru', kinds: ['farm'], count: 1 }
+		]);
+	});
+
 	it('matches whatever the case, accents, apostrophes and spacing', () => {
 		const names = [
 			suggestion('Fazenda Esperança', 'Brazil'),
@@ -63,9 +86,7 @@ describe('grower names', () => {
 		expect(growerSuggestionDetail(suggestion('A', 'Peru', ['farm', 'mill']))).toBe(
 			'Farm, Mill · Peru'
 		);
-		expect(growerSuggestionDetail(suggestion('A', null, ['co-op']))).toBe(
-			'Co-op · Country not stated'
-		);
+		expect(growerSuggestionDetail(suggestion('A', null, ['co-op']))).toBe('Co-op · Any country');
 		expect(growerSelectionLabel({ name: 'A', exact: true, countries: ['Peru'] })).toBe('A (Peru)');
 		expect(growerSelectionLabel({ name: 'esper' })).toBe('contains “esper”');
 	});
