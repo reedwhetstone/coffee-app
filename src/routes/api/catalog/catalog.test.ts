@@ -116,6 +116,45 @@ describe('/api/catalog route', () => {
 		);
 	});
 
+	it('leaves certification and farm filters out for a free account and says so', async () => {
+		const link =
+			'https://app.test/api/catalog?certification=Organic&grower=Finca%20A&grower_match=exact&grower_country=Colombia&country=Kenya';
+		mockResolveCatalogCredentialMode.mockReturnValue('session');
+		mockResolvePrincipal.mockResolvedValue({
+			isAuthenticated: true,
+			authKind: 'session',
+			primaryAppRole: 'viewer'
+		});
+
+		const denied = await GET(makeEvent(link));
+
+		expect(denied.status).toBe(200);
+		const sent = mockCatalogList.mock.calls[0][0];
+		expect(sent).toMatchObject({ country: 'Kenya' });
+		for (const key of ['certification', 'grower', 'growerMatch', 'growerCountry']) {
+			expect(sent).not.toHaveProperty(key);
+		}
+		expect((await denied.json()).meta.notices).toEqual([
+			expect.objectContaining({ status: 403, deniedParams: ['certification', 'grower'] })
+		]);
+
+		mockResolvePrincipal.mockResolvedValue({
+			isAuthenticated: true,
+			authKind: 'session',
+			primaryAppRole: 'member'
+		});
+		const allowed = await GET(makeEvent(link));
+		expect(mockCatalogList).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				certification: 'Organic',
+				grower: 'Finca A',
+				growerMatch: 'exact',
+				growerCountry: 'Colombia'
+			})
+		);
+		expect((await allowed.json()).meta.notices).toEqual([]);
+	});
+
 	it('unwraps the canonical envelope into the legacy paginated shape', async () => {
 		const response = await GET(makeEvent('https://app.test/api/catalog?page=1&limit=15'));
 

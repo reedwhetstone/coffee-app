@@ -460,3 +460,31 @@ describe('catalog URL state helpers', () => {
 		expect(filters('moisture_max=20')).toEqual({ moisture_max: 20 });
 	});
 });
+
+describe('certification and farm or producer', () => {
+	const roundTrip = (search: string) => {
+		const state = parseCatalogUrlState(new URL(`https://app.test/catalog?${search}`));
+		return { filters: state.filters, search: buildCatalogShareParams(state).toString() };
+	};
+
+	it('keeps an exact name, its country and its commas through a shared link', () => {
+		const search =
+			'certification=Organic&certification=Fair+Trade&grower=La+Esperanza&grower_match=exact&grower_country=Kenya%2C+Peru';
+		expect(roundTrip(search)).toEqual({
+			filters: {
+				certification: ['Organic', 'Fair Trade'],
+				grower: { name: 'La Esperanza', exact: true, countries: ['Kenya, Peru'] }
+			},
+			search
+		});
+	});
+
+	it('drops a text search the catalog would refuse, but not a long exact name', () => {
+		const long = 'a'.repeat(61);
+		expect(roundTrip(`grower=${long}`).filters).toEqual({});
+		expect(roundTrip(`grower=${long}&grower_match=exact`).filters).toEqual({
+			grower: { name: long, exact: true }
+		});
+		expect(roundTrip('grower_country=Peru&grower_match=exact').filters).toEqual({});
+	});
+});

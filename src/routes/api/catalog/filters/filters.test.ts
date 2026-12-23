@@ -145,6 +145,35 @@ describe('/api/catalog/filters', () => {
 		expect(await response.json()).toEqual({});
 	});
 
+	it('returns only the farm and producer names with growers=1', async () => {
+		mockResolvePrincipal.mockResolvedValue({
+			isAuthenticated: true,
+			authKind: 'session',
+			primaryAppRole: 'member'
+		});
+		mockFacets.mockResolvedValue({
+			data: {
+				values: { sources: ['A'] },
+				facets: { sources: [{ value: 'A', count: 1 }] },
+				growers: { suggestions: [], unnamed_coffee_count: 3 }
+			},
+			error: null
+		});
+
+		const response = await GET(
+			makeEvent('https://app.test/api/catalog/filters?growers=1&country=Kenya')
+		);
+
+		expect(await response.json()).toEqual({
+			growers: { suggestions: [], unnamedCoffeeCount: 3 }
+		});
+		expect(response.headers.get('cache-control')).toContain('no-store');
+		expect(mockFacets).toHaveBeenCalledWith(
+			expect.objectContaining({ include: 'growers', country: 'Kenya' })
+		);
+		expect(mockFacets.mock.calls[0][0]).not.toHaveProperty('growers');
+	});
+
 	describe('with counts=1', () => {
 		it.each([false, true])(
 			'returns decaf counts only to signed-in callers (authenticated=%s)',
@@ -267,7 +296,10 @@ describe('/api/catalog/filters', () => {
 				}
 			]);
 			expect(mockFacets).toHaveBeenCalledWith(
-				expect.objectContaining({ include: 'taxonomy,grading', varietyCode: 'bourbon' })
+				expect.objectContaining({
+					include: 'taxonomy,grading,certification',
+					varietyCode: 'bourbon'
+				})
 			);
 			expect(response.headers.get('cache-control')).toContain('no-store');
 		});

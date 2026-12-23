@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { decafFilterOptions } from '$lib/catalog/filterModel';
 import type { ParchmentClient } from '@purveyors/sdk';
-import { loadCatalogFilterOptions, toCatalogFilterQuery } from './catalogFilterOptions';
+import {
+	loadCatalogFilterOptions,
+	loadCatalogGrowerOptions,
+	toCatalogFilterQuery
+} from './catalogFilterOptions';
 
 type Query = Record<string, unknown>;
 
@@ -424,6 +428,112 @@ describe('loadCatalogFilterOptions', () => {
 		);
 	});
 
+	describe('certification and farm or producer', () => {
+		const LINK =
+			'country=Kenya&certification=Organic&grower=Finca%20A&grower_match=exact&grower_country=Colombia';
+
+		it('counts the other certifications with the certification selection removed', async () => {
+			const { client, facets } = makeClient({
+				facets: (query) => ({
+					values: {},
+					facets: {
+						certifications: query.certification
+							? [{ value: 'Organic', count: 4 }]
+							: [
+									{ value: 'Organic', count: 4 },
+									{ value: 'Fair Trade', count: 9 }
+								]
+					}
+				})
+			});
+
+			const result = await loadCatalogFilterOptions(client, url(LINK), gradingMember);
+
+			expect(result.facets.certifications).toEqual([
+				{ value: 'Organic', count: 4 },
+				{ value: 'Fair Trade', count: 9 }
+			]);
+			expect(facets).toHaveBeenCalledWith({
+				stocked: 'true',
+				showWholesale: 'true',
+				country: 'Kenya',
+				grower: 'Finca A',
+				growerMatch: 'exact',
+				growerCountry: 'Colombia',
+				include: 'certification'
+			});
+		});
+
+		it('sends a free account neither the filters nor the include, and returns no counts', async () => {
+			const { client, facets } = makeClient({
+				facets: () => ({
+					values: { certifications: ['Organic'] },
+					facets: { certifications: [{ value: 'Organic', count: 4 }] }
+				})
+			});
+
+			const result = await loadCatalogFilterOptions(client, url(LINK), freeAccount);
+
+			expect(facets.mock.calls.length).toBeGreaterThan(0);
+			for (const [query] of facets.mock.calls) {
+				for (const key of ['certification', 'grower', 'growerMatch', 'growerCountry', 'include']) {
+					expect(query).not.toHaveProperty(key);
+				}
+			}
+			expect(result.facets).not.toHaveProperty('certifications');
+			expect(result.values).not.toHaveProperty('certifications');
+		});
+
+		it('keeps every other option when the API does not know the certification counts', async () => {
+			const { client, facets } = makeClient();
+			facets.mockImplementation(async (query: Query) =>
+				String(query.include).includes('certification')
+					? ({ data: undefined, error: { error: { code: 'invalid_query' } } } as never)
+					: {
+							data: { values: {}, facets: { countries: [{ value: 'Kenya', count: 85 }] } },
+							error: null
+						}
+			);
+
+			const result = await loadCatalogFilterOptions(client, url(''), gradingMember);
+
+			expect(result.facets.countries).toEqual([{ value: 'Kenya', count: 85 }]);
+			// Absent, not empty: an empty list would say no coffee states one.
+			expect(result.facets).not.toHaveProperty('certifications');
+		});
+
+		it('reads names under the other filters only, and only for callers who may use them', async () => {
+			const suggestion = { name: 'Finca A', country: 'Colombia', kinds: ['farm'], count: 2 };
+			const { client, facets } = makeClient({
+				facets: () => ({
+					values: {},
+					facets: {},
+					growers: { suggestions: [suggestion], unnamed_coffee_count: 7 }
+				})
+			});
+
+			expect(await loadCatalogGrowerOptions(client, url(LINK), freeAccount)).toBeNull();
+			expect(facets).not.toHaveBeenCalled();
+
+			expect(await loadCatalogGrowerOptions(client, url(LINK), gradingMember)).toEqual({
+				suggestions: [suggestion],
+				unnamedCoffeeCount: 7
+			});
+			expect(facets).toHaveBeenCalledWith({
+				stocked: 'true',
+				showWholesale: 'true',
+				country: 'Kenya',
+				certification: 'Organic',
+				include: 'growers'
+			});
+		});
+
+		it('reports names as unavailable when the API returns no growers block', async () => {
+			const { client } = makeClient();
+			expect(await loadCatalogGrowerOptions(client, url(''), gradingMember)).toBeNull();
+		});
+	});
+
 	describe('grade and quality', () => {
 		const gradingFacets = {
 			values: {},
@@ -467,7 +577,7 @@ describe('loadCatalogFilterOptions', () => {
 			expect(facets).toHaveBeenCalledWith({
 				stocked: 'true',
 				showWholesale: 'true',
-				include: 'grading'
+				include: 'grading,certification'
 			});
 			expect(grades).toHaveBeenCalledTimes(1);
 			expect(result.facets.grade_size).toEqual([{ value: 'KE:AA', count: 39 }]);
@@ -501,7 +611,7 @@ describe('loadCatalogFilterOptions', () => {
 			expect(facets).toHaveBeenCalledWith({
 				stocked: 'true',
 				showWholesale: 'true',
-				include: 'taxonomy,grading'
+				include: 'taxonomy,grading,certification'
 			});
 		});
 
