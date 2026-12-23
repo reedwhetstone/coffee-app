@@ -103,7 +103,17 @@ const upstream = createServer(async (req, res) => {
 					(!grower || (named && (countries.length === 0 || countries.includes(c.country))))
 				);
 			});
-		return send({ data, pagination: { total: data.length } });
+		return send({
+			data,
+			pagination: {
+				page: Number(params.get('page') ?? 1),
+				limit: Number(params.get('limit') ?? 15),
+				total: data.length,
+				totalPages: 1,
+				hasNext: false,
+				hasPrev: false
+			}
+		});
 	}
 	if (path === '/v1/catalog/origin-price-stats') return send({ originPriceStats: [] });
 	if (id && /^[0-9a-f-]{36}$/.test(id)) {
