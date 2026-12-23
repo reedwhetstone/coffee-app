@@ -51,3 +51,13 @@ it('skips a pending import on withdrawal and installs each collector only once',
 	chooseAnalytics('declined');
 	expect(beforeSend(event)).toBeNull();
 });
+
+it('does not transfer Vercel-only permission to PostHog and honors earlier refusals', () => {
+	localStorage.setItem('purveyors:optional-analytics:v1', 'allowed');
+	syncChoice();
+	track('old opt in');
+	localStorage.setItem('purveyors:optional-analytics:v1', 'declined');
+	syncChoice();
+	track('old refusal');
+	expect(sdk.track).not.toHaveBeenCalled();
+});

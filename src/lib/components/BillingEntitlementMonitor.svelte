@@ -107,12 +107,12 @@
 	onMount(fetchDiscrepancies);
 </script>
 
-<div class="space-y-6">
-	<div class="flex items-center justify-between gap-4">
+<div class="space-y-5 [overflow-wrap:anywhere]">
+	<div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
 		<div>
-			<h2 class="text-2xl font-bold text-ink">Billing Entitlement Monitor</h2>
+			<h2 class="font-serif text-2xl text-ink">Billing access</h2>
 			<p class="text-sm text-muted">
-				Parchment reports canonical expected state and performs every recomputation.
+				Compare account access with the permissions Parchment expects.
 			</p>
 		</div>
 		<button
@@ -131,12 +131,18 @@
 	{/if}
 
 	{#if loading}
-		<p class="py-8 text-center text-muted">Loading canonical entitlement evidence...</p>
+		<p class="py-8 text-center text-muted">Checking account access…</p>
 	{:else if report}
 		<div class="grid gap-4 sm:grid-cols-3">
 			<div class="rounded-lg bg-surface-panel p-4 ring-1 ring-line">
 				<p class="text-sm text-muted">Discrepancies</p>
-				<p class="mt-1 text-2xl font-bold text-danger">{report.summary.totalDiscrepancies}</p>
+				<p
+					class="mt-1 text-2xl font-bold {report.summary.totalDiscrepancies
+						? 'text-danger'
+						: 'text-ink'}"
+				>
+					{report.summary.totalDiscrepancies}
+				</p>
 			</div>
 			<div class="rounded-lg bg-surface-panel p-4 ring-1 ring-line">
 				<p class="text-sm text-muted">Tracked accounts</p>

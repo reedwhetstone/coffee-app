@@ -648,3 +648,31 @@ it('recalculates coffee cost at quantity breaks without falling back below minim
 	expect(screen.getByText('$8.00')).toBeTruthy();
 	expect(screen.getByText('66.7%')).toBeTruthy();
 });
+
+it('does not observe an out-of-stock detail as a live offer', async () => {
+	const previous = location.pathname;
+	history.replaceState({}, '', '/catalog');
+	const observe = vi.fn();
+	vi.stubGlobal(
+		'IntersectionObserver',
+		class {
+			observe = observe;
+			disconnect() {}
+		}
+	);
+	try {
+		const { rerender, unmount } = render(CoffeeCard, {
+			coffee: createCoffee({ stocked: false }),
+			parseTastingNotes,
+			open: true
+		});
+		expect(screen.getByRole('dialog')).toBeTruthy();
+		expect(observe).not.toHaveBeenCalled();
+		await rerender({ coffee: createCoffee({ stocked: true }), parseTastingNotes, open: true });
+		expect(observe).toHaveBeenCalledWith(screen.getByRole('dialog'));
+		unmount();
+	} finally {
+		vi.unstubAllGlobals();
+		history.replaceState({}, '', previous);
+	}
+});

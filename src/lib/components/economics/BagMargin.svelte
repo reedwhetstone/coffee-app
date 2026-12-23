@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { estimateBag, usd, type BagScenario } from '$lib/utils/roastedCost';
-	let { perLb, exclusion = '' } = $props<{ perLb: number | null; exclusion?: string }>();
+	import { tick } from 'svelte';
+	let {
+		perLb,
+		exclusion = '',
+		onEdit
+	} = $props<{ perLb: number | null; exclusion?: string; onEdit?: (valid: boolean) => void }>();
 	const assumptions: BagScenario = {
 		ounces: '12',
 		sale: '18',
@@ -24,6 +29,10 @@
 			aria-label={label}
 			aria-invalid={!!estimate.errors[key]}
 			bind:value={scenario[key]}
+			oninput={async () => {
+				await tick();
+				onEdit?.(!!result);
+			}}
 			class="mt-auto w-full rounded-md border border-line bg-surface-canvas px-3 py-2 text-base tabular-nums text-ink"
 		/>
 		{#if estimate.errors[key]}<span class="text-sm text-danger">{estimate.errors[key]}</span>{/if}

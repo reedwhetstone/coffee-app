@@ -36,6 +36,7 @@ const upstream = createServer(async (req, res) => {
 	}
 	if (path === '/v1/catalog/origin-price-stats') return send({ originPriceStats: [] });
 	if (id && /^[0-9a-f-]{36}$/.test(id)) {
+		const role = id === '11111111-1111-4111-8111-111111111698' ? 'admin' : 'member';
 		if (path === '/auth/v1/user') return send(user);
 		if (path === '/v1/me')
 			return send({
@@ -43,8 +44,8 @@ const upstream = createServer(async (req, res) => {
 				authKind: 'session',
 				userId: id,
 				sessionIdentity: user,
-				appRoles: ['member'],
-				primaryAppRole: 'member',
+				appRoles: [role],
+				primaryAppRole: role,
 				apiPlan: 'member',
 				ppiAccess: true,
 				apiScopes: []
@@ -105,6 +106,10 @@ upstream.listen(0, '127.0.0.1', async () => {
 	if (!address || typeof address === 'string') throw Error('Missing fixture address');
 	const endpoint = 'http://127.0.0.1:' + address.port;
 	Object.assign(process.env, {
+		PUBLIC_POSTHOG_PROJECT_TOKEN: 'phc_local_fixture',
+		PUBLIC_POSTHOG_REGION: 'us',
+		POSTHOG_ENDPOINT_KEY: '',
+		POSTHOG_PROJECT_ID: '',
 		PUBLIC_SUPABASE_URL: endpoint,
 		PUBLIC_SUPABASE_ANON_KEY: 'fixture',
 		PARCHMENT_API_BASE_URL: endpoint,

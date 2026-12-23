@@ -16,6 +16,8 @@
 		shouldShowClientRouteSkeleton
 	} from '$lib/components/layout/routeSkeletons';
 	import { analyticsChoice, observeChoice } from '$lib/stores/cookieConsent';
+	import { afterNavigate } from '$app/navigation';
+	import * as journey from '$lib/analytics/costJourney';
 	import { startAnalytics } from '$lib/optionalAnalytics';
 	import { onMount, setContext } from 'svelte';
 	import { page, navigating } from '$app/stores';
@@ -112,6 +114,16 @@
 	let isStandaloneShell = $derived(usesStandaloneShell(pathname));
 
 	let preferencesReady = $state(false);
+	afterNavigate((nav) =>
+		journey.navigated(
+			nav.from?.url.pathname,
+			nav.to?.url.pathname ?? '',
+			nav.type === 'link' ? nav.event : undefined
+		)
+	);
+	$effect(() => {
+		journey.eligibility($analyticsChoice === 'allowed' && data.auth.role !== 'admin');
+	});
 	onMount(() => {
 		const unsubscribe = observeChoice();
 		preferencesReady = true;
@@ -178,6 +190,7 @@
 	}
 </script>
 
+<svelte:document onvisibilitychange={journey.landing} />
 <svelte:window onkeydown={handleGlobalKeydown} />
 
 <NavigationProgress active={Boolean($navigating)} />
@@ -224,7 +237,9 @@
 				<button
 					type="button"
 					onclick={openChatDrawer}
-					class="fixed bottom-6 right-4 z-30 flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-ink shadow-lg transition-transform hover:scale-105"
+					class="fixed bottom-6 right-4 z-30 {pathname === '/admin'
+						? 'hidden md:flex'
+						: 'flex'} items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-ink shadow-lg transition-transform hover:scale-105"
 					title={`Open ${activeChatAgent.name} (Ctrl+K)`}
 				>
 					<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
