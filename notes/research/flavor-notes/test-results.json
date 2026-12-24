@@ -1,0 +1,1339 @@
+{
+	"note": "Coffee ids are coffee_catalog ids. wrong and missed are one reader judgment. first_sample is random in-stock coffees read with the frozen first rules and by the model. second_sample was read with the corrected rules.",
+	"model": "@preset/frontier-agent (served by meta/muse-ember-1.1)",
+	"first_sample": [
+		{
+			"id": 1597,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3194,
+			"flavor_wording": true,
+			"words": ["nutty", "chocolate", "citrus"],
+			"model": ["nutty", "chocolate", "citrus"]
+		},
+		{
+			"id": 14140,
+			"flavor_wording": true,
+			"words": ["molasses", "spice", "milk_chocolate"],
+			"model": ["molasses", "spice", "milk_chocolate"]
+		},
+		{
+			"id": 2207,
+			"flavor_wording": true,
+			"words": ["floral", "lemon", "grapefruit", "molasses", "smoky"],
+			"model": ["floral", "lemon", "grapefruit", "molasses", "cherry"]
+		},
+		{
+			"id": 14750,
+			"flavor_wording": true,
+			"words": ["floral", "blueberry", "mandarin", "grape", "brown_sugar"],
+			"model": ["floral", "blueberry", "mandarin", "grape", "brown_sugar"]
+		},
+		{
+			"id": 13763,
+			"flavor_wording": true,
+			"words": ["chocolate", "spice"],
+			"words_missed": ["molasses", "woody"],
+			"model": ["chocolate", "spice", "molasses", "woody"]
+		},
+		{
+			"id": 1830,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 12776,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 11789,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13386,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 1453,
+			"flavor_wording": true,
+			"words": ["molasses", "orange", "dark_chocolate"],
+			"model": ["molasses", "orange", "dark_chocolate"]
+		},
+		{
+			"id": 12399,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 9815,
+			"flavor_wording": true,
+			"words": ["tobacco", "almond", "dried_fruit"],
+			"model": ["tobacco", "almond", "dried_fruit"]
+		},
+		{
+			"id": 3050,
+			"flavor_wording": true,
+			"words": ["jasmine", "currant", "chocolate", "wine"],
+			"model": ["jasmine", "currant", "chocolate", "wine"]
+		},
+		{
+			"id": 13009,
+			"flavor_wording": true,
+			"words": ["apple", "mango", "cranberry", "brown_sugar"],
+			"model": ["apple", "mango", "cranberry", "brown_sugar"]
+		},
+		{
+			"id": 10425,
+			"flavor_wording": true,
+			"words": ["wine", "fruity"],
+			"words_missed": ["plum", "citrus", "floral"],
+			"model": ["wine", "fruity", "plum", "citrus", "floral"]
+		},
+		{
+			"id": 14606,
+			"flavor_wording": true,
+			"words": ["grape", "caramel", "lime", "toffee"],
+			"model": ["grape", "caramel", "lime", "toffee"]
+		},
+		{
+			"id": 12022,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3283,
+			"flavor_wording": true,
+			"words": ["herbal", "chocolate", "cane_sugar"],
+			"model": ["herbal", "chocolate", "cane_sugar"]
+		},
+		{
+			"id": 14229,
+			"flavor_wording": true,
+			"words": ["jasmine", "mandarin", "peach", "lemongrass"],
+			"model": ["jasmine", "mandarin", "peach", "lemongrass"]
+		},
+		{
+			"id": 11645,
+			"flavor_wording": true,
+			"words": ["molasses", "dark_chocolate", "nutty", "strawberry", "cherry"],
+			"model": ["molasses", "dark_chocolate", "strawberry", "cherry", "cola"]
+		},
+		{
+			"id": 2296,
+			"flavor_wording": true,
+			"words": ["dark_chocolate", "apple", "grapefruit", "lime", "raisin"],
+			"model": ["dark_chocolate", "apple", "grapefruit", "lime", "raisin"]
+		},
+		{
+			"id": 13242,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13852,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 12865,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 14462,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 11878,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 12488,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3139,
+			"flavor_wording": true,
+			"words": ["floral", "wine", "earthy", "citrus", "spice"],
+			"model": ["floral", "wine", "fruity", "citrus", "earthy"]
+		},
+		{
+			"id": 14085,
+			"flavor_wording": true,
+			"words": ["caramel", "cocoa", "milk_chocolate"],
+			"model": ["milk_chocolate", "caramel", "cocoa"]
+		},
+		{
+			"id": 11501,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 2152,
+			"flavor_wording": true,
+			"words": ["orange", "peach", "pear", "milk_chocolate"],
+			"model": ["orange", "peach", "pear", "milk_chocolate", "citrus"]
+		},
+		{
+			"id": 13098,
+			"flavor_wording": true,
+			"words": ["grape", "raisin", "grain", "cocoa"],
+			"model": ["grape", "raisin", "grain", "cocoa"]
+		},
+		{
+			"id": 14695,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 12111,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13708,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3372,
+			"flavor_wording": true,
+			"words": ["citrus", "tropical", "apricot", "brown_sugar"],
+			"words_missed": ["caramel"],
+			"model": ["citrus", "tropical", "apricot", "brown_sugar", "caramel"]
+		},
+		{
+			"id": 13331,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 12344,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 9760,
+			"flavor_wording": true,
+			"words": ["dark_chocolate", "grapefruit", "floral"],
+			"model": ["dark_chocolate", "grapefruit", "floral"]
+		},
+		{
+			"id": 13941,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 11357,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 2008,
+			"flavor_wording": true,
+			"words": ["molasses", "dark_chocolate"],
+			"model": ["molasses", "dark_chocolate"]
+		},
+		{
+			"id": 12954,
+			"flavor_wording": true,
+			"words": ["orange", "fig", "maple", "milk_chocolate"],
+			"model": ["orange", "fig", "maple", "milk_chocolate"]
+		},
+		{
+			"id": 1021,
+			"flavor_wording": true,
+			"words": ["floral"],
+			"model": ["floral"]
+		},
+		{
+			"id": 11967,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13564,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 8396,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3228,
+			"flavor_wording": true,
+			"words": ["fermented", "grain", "melon", "tropical", "pecan"],
+			"model": ["fermented", "melon", "tropical", "grain", "pecan"]
+		},
+		{
+			"id": 14174,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 11590,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 9616,
+			"flavor_wording": true,
+			"words": ["dark_chocolate", "cinnamon", "lemon"],
+			"model": ["chocolate", "cinnamon", "lemon"],
+			"model_wrong": ["chocolate"]
+		},
+		{
+			"id": 13797,
+			"flavor_wording": true,
+			"words": ["baked_goods", "honey", "milk_chocolate", "caramel", "raisin"],
+			"model": ["milk_chocolate", "caramel", "vanilla", "brown_sugar", "cocoa"]
+		},
+		{
+			"id": 4448,
+			"flavor_wording": true,
+			"words": ["jasmine", "berry", "fruity"],
+			"words_wrong": ["fruity"],
+			"model": ["jasmine", "berry"]
+		},
+		{
+			"id": 12810,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 14407,
+			"flavor_wording": true,
+			"words": ["rose"],
+			"model": ["rose"]
+		},
+		{
+			"id": 7642,
+			"flavor_wording": true,
+			"words": ["dried_fruit", "almond"],
+			"model": ["dried_fruit", "spirits", "almond"]
+		},
+		{
+			"id": 10836,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3084,
+			"flavor_wording": true,
+			"words": ["orange", "dark_chocolate", "fruity"],
+			"model": ["orange", "dark_chocolate", "fruity"]
+		},
+		{
+			"id": 14030,
+			"flavor_wording": true,
+			"words": ["apple", "brown_sugar", "milk_chocolate", "toffee", "mango"],
+			"model": ["apple", "brown_sugar", "milk_chocolate", "toffee", "mango"]
+		},
+		{
+			"id": 2097,
+			"flavor_wording": true,
+			"words": ["chocolate", "almond", "caramel", "stone_fruit", "floral"],
+			"model": ["chocolate", "almond", "caramel", "stone_fruit", "floral"]
+		},
+		{
+			"id": 13043,
+			"flavor_wording": true,
+			"words": ["raspberry", "fruity", "lime", "almond", "cocoa"],
+			"words_wrong": ["fruity"],
+			"model": ["raspberry", "lime", "almond", "cocoa"]
+		},
+		{
+			"id": 14640,
+			"flavor_wording": true,
+			"words": ["honey", "jasmine", "peach", "cane_sugar", "baked_goods"],
+			"model": ["honey", "jasmine", "peach", "apricot", "rose"]
+		},
+		{
+			"id": 12056,
+			"flavor_wording": true,
+			"words": ["cocoa", "vanilla", "molasses"],
+			"model": ["cocoa", "vanilla", "molasses"]
+		},
+		{
+			"id": 13653,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 1720,
+			"flavor_wording": true,
+			"words": ["caramel", "floral", "earthy", "chocolate", "spice"],
+			"model": ["caramel", "floral", "chocolate", "spice", "smoky"]
+		},
+		{
+			"id": 12666,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 14263,
+			"flavor_wording": true,
+			"words": ["dark_chocolate", "grape", "baked_goods", "nutty"],
+			"model": ["dark_chocolate", "grape", "baked_goods", "nutty"]
+		},
+		{
+			"id": 11679,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13276,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 10692,
+			"flavor_wording": true,
+			"words": ["apple", "lemon", "tea", "honey"],
+			"model": ["apple", "lemon", "tea", "honey"]
+		},
+		{
+			"id": 12289,
+			"flavor_wording": true,
+			"words": ["pineapple", "strawberry", "cocoa"],
+			"model": ["pineapple", "strawberry", "cocoa"]
+		},
+		{
+			"id": 13886,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 1953,
+			"flavor_wording": true,
+			"words": ["brown_sugar", "cherry", "milk_chocolate", "cocoa", "floral"],
+			"model": ["brown_sugar", "cherry", "milk_chocolate", "cocoa", "floral"]
+		},
+		{
+			"id": 3550,
+			"flavor_wording": true,
+			"words": ["caramel", "dried_fruit", "mandarin", "milk_chocolate", "nutty"],
+			"model": ["caramel", "dried_fruit", "mandarin", "milk_chocolate", "nutty"]
+		},
+		{
+			"id": 6744,
+			"flavor_wording": true,
+			"words": ["apple", "cherry", "toffee", "milk_chocolate"],
+			"model": ["apple", "cherry", "toffee", "milk_chocolate"]
+		},
+		{
+			"id": 3173,
+			"flavor_wording": true,
+			"words": ["earthy", "pepper", "chocolate"],
+			"model": ["earthy", "pepper", "chocolate"]
+		},
+		{
+			"id": 14119,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13132,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 14729,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13742,
+			"flavor_wording": true,
+			"words": ["cane_sugar", "grain", "savory", "spice", "molasses"],
+			"model": ["chocolate", "grain", "savory", "spice", "molasses"]
+		},
+		{
+			"id": 1809,
+			"flavor_wording": true,
+			"words": ["cherry", "apple", "honey", "caramel"],
+			"model": ["cherry", "apple", "honey", "caramel"]
+		},
+		{
+			"id": 12755,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 5990,
+			"flavor_wording": true,
+			"words": ["green_vegetal", "wine"],
+			"words_missed": ["fruity"],
+			"model": ["fruity", "green_vegetal", "wine", "candy"],
+			"model_wrong": ["candy"]
+		},
+		{
+			"id": 13365,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3029,
+			"flavor_wording": true,
+			"words": ["dark_chocolate", "woody", "vanilla", "spice", "earthy"],
+			"model": ["woody", "vanilla", "dark_chocolate", "spice", "earthy"]
+		},
+		{
+			"id": 13975,
+			"flavor_wording": true,
+			"words": ["floral"],
+			"model": ["floral"]
+		},
+		{
+			"id": 8807,
+			"flavor_wording": true,
+			"words": ["stone_fruit", "hibiscus", "tea", "maple"],
+			"model": ["stone_fruit", "hibiscus", "tea", "maple"]
+		},
+		{
+			"id": 12988,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 14585,
+			"flavor_wording": true,
+			"words": ["nutty", "cranberry", "citrus", "baked_goods", "wine"],
+			"model": ["candy", "cranberry", "citrus", "baked_goods", "wine"]
+		},
+		{
+			"id": 12001,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13598,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 6833,
+			"flavor_wording": true,
+			"words": ["cocoa", "almond", "black_tea"],
+			"model": ["cocoa", "spirits", "tea", "candy"],
+			"model_wrong": ["candy"]
+		},
+		{
+			"id": 14208,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13221,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 9650,
+			"flavor_wording": true,
+			"words": ["chocolate", "grape", "smoky", "earthy"],
+			"words_wrong": ["smoky"],
+			"words_missed": ["tobacco"],
+			"model": ["chocolate", "grape", "earthy", "tobacco", "woody"]
+		},
+		{
+			"id": 13831,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 4482,
+			"flavor_wording": true,
+			"words": ["fruity", "lime", "peanut", "dried_fruit"],
+			"model": ["lime", "peanut", "citrus"]
+		},
+		{
+			"id": 12844,
+			"flavor_wording": true,
+			"words": ["orange", "spice", "melon", "earthy", "vanilla"],
+			"words_wrong": ["spice", "earthy"],
+			"model": ["citrus", "melon", "dried_fruit", "vanilla", "cherry"]
+		},
+		{
+			"id": 14441,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 2508,
+			"flavor_wording": true,
+			"words": ["caramel", "chocolate", "peanut", "brown_sugar"],
+			"words_missed": ["fruity"],
+			"model": ["fruity", "chocolate", "caramel", "peanut", "brown_sugar"]
+		},
+		{
+			"id": 13454,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 10870,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3118,
+			"flavor_wording": true,
+			"words": ["wine", "fruity", "orange", "lemon", "vanilla"],
+			"model": ["wine", "orange", "lemon", "vanilla"]
+		},
+		{
+			"id": 14064,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 11480,
+			"flavor_wording": true,
+			"words": ["peach", "citrus", "hibiscus", "honey", "black_tea"],
+			"model": ["peach", "citrus", "hibiscus", "honey", "black_tea"]
+		},
+		{
+			"id": 2131,
+			"flavor_wording": true,
+			"words": ["black_tea", "peach"],
+			"model": ["black_tea", "peach", "berry"],
+			"model_wrong": ["berry"]
+		},
+		{
+			"id": 13077,
+			"flavor_wording": true,
+			"words": ["caramel", "dark_chocolate", "pepper"],
+			"words_missed": ["spice"],
+			"model": ["spice", "caramel", "dark_chocolate", "pepper"]
+		},
+		{
+			"id": 14674,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 12090,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13687,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3351,
+			"flavor_wording": true,
+			"words": ["apple", "grain", "dark_chocolate", "savory"],
+			"model": ["apple", "grain", "dark_chocolate", "savory"]
+		},
+		{
+			"id": 14297,
+			"flavor_wording": true,
+			"words": ["honey", "caramel", "jasmine"],
+			"model": ["floral", "honey", "caramel", "citrus", "jasmine"],
+			"model_wrong": ["citrus"]
+		},
+		{
+			"id": 11713,
+			"flavor_wording": true,
+			"words": ["strawberry", "melon", "peach"],
+			"model": ["strawberry", "melon", "peach"]
+		},
+		{
+			"id": 12323,
+			"flavor_wording": true,
+			"words": ["baked_goods", "strawberry", "dried_fruit", "chocolate"],
+			"words_wrong": ["chocolate"],
+			"model": ["baked_goods", "strawberry", "dried_fruit"]
+		},
+		{
+			"id": 9739,
+			"flavor_wording": true,
+			"words": ["lemon", "black_tea", "honey"],
+			"model": ["lemon", "black_tea", "honey"]
+		},
+		{
+			"id": 1987,
+			"flavor_wording": true,
+			"words": ["almond", "caramel", "lemongrass"],
+			"model": ["almond", "caramel", "lemongrass"]
+		},
+		{
+			"id": 12933,
+			"flavor_wording": true,
+			"words": ["plum", "cherry", "blackberry", "chocolate"],
+			"model": ["plum", "cherry", "blackberry", "chocolate"]
+		},
+		{
+			"id": 14530,
+			"flavor_wording": true,
+			"words": ["milk_chocolate", "apple", "nutty", "cranberry", "wine"],
+			"model": ["milk_chocolate", "apple", "cranberry"],
+			"model_missed": ["nutty", "wine"]
+		},
+		{
+			"id": 13543,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 10959,
+			"flavor_wording": true,
+			"words": ["honey", "cane_sugar", "grain", "apple", "vanilla"],
+			"model": ["honey", "cane_sugar", "apple", "vanilla", "almond"]
+		},
+		{
+			"id": 14153,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 7388,
+			"flavor_wording": true,
+			"words": ["milk_chocolate", "cane_sugar", "lemon", "lime", "tea"],
+			"model": ["milk_chocolate", "cane_sugar", "lemon", "lime", "tea"]
+		},
+		{
+			"id": 11569,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 2220,
+			"flavor_wording": true,
+			"words": ["dark_chocolate", "cinnamon", "lemon", "tea", "floral"],
+			"model": ["dark_chocolate", "cinnamon", "lemon", "tea", "floral"]
+		},
+		{
+			"id": 13776,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 11192,
+			"flavor_wording": true,
+			"words": ["baked_goods", "cinnamon", "brown_sugar", "molasses", "almond"],
+			"model": ["grain", "chocolate", "baked_goods", "cinnamon", "brown_sugar"]
+		},
+		{
+			"id": 4427,
+			"flavor_wording": true,
+			"words": ["apricot", "jasmine", "berry", "chocolate", "wine"],
+			"model": ["apricot", "jasmine", "berry", "chocolate"],
+			"model_missed": ["wine"]
+		},
+		{
+			"id": 1843,
+			"flavor_wording": true,
+			"words": ["earthy", "chocolate", "caramel", "clove", "cinnamon"],
+			"model": ["earthy", "chocolate", "caramel", "clove", "cinnamon"]
+		},
+		{
+			"id": 3440,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 11802,
+			"flavor_wording": true,
+			"words": ["earthy", "woody", "mandarin", "hazelnut", "dark_chocolate"],
+			"model": ["woody", "mandarin", "hazelnut", "chocolate", "earthy"],
+			"model_wrong": ["chocolate"]
+		},
+		{
+			"id": 2453,
+			"flavor_wording": true,
+			"words": ["chocolate"],
+			"words_missed": ["spice", "earthy", "pepper", "smoky"],
+			"model": ["chocolate", "spice", "earthy", "pepper", "smoky"]
+		},
+		{
+			"id": 1466,
+			"flavor_wording": true,
+			"words": ["spice", "fruity", "floral", "dark_chocolate", "nutty"],
+			"model": ["chocolate", "spice", "fruity", "floral", "dark_chocolate"]
+		},
+		{
+			"id": 3063,
+			"flavor_wording": true,
+			"words": ["spice", "nutty", "caramel", "chocolate"],
+			"model": ["spice", "nutty", "caramel", "chocolate"]
+		},
+		{
+			"id": 8841,
+			"flavor_wording": true,
+			"words": ["almond", "toffee", "tropical", "citrus"],
+			"model": ["spirits", "toffee", "tropical", "citrus"]
+		},
+		{
+			"id": 2076,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 14619,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 12035,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 13632,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 12645,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 10061,
+			"flavor_wording": true,
+			"words": ["dark_chocolate", "orange", "brown_sugar", "candy", "nutty"],
+			"model": ["dark_chocolate", "orange", "brown_sugar", "floral"]
+		},
+		{
+			"id": 3296,
+			"flavor_wording": true,
+			"words": ["spice", "floral"],
+			"model": ["spice", "floral"]
+		},
+		{
+			"id": 14242,
+			"flavor_wording": true,
+			"words": ["brown_sugar", "cocoa", "nutty", "honey", "currant"],
+			"model": ["brown_sugar", "cocoa", "nutty", "honey", "currant"]
+		},
+		{
+			"id": 2309,
+			"flavor_wording": true,
+			"words": ["woody", "earthy", "nutty"],
+			"model": ["earthy", "woody", "nutty"]
+		},
+		{
+			"id": 10671,
+			"flavor_wording": true,
+			"words": ["fruity"],
+			"model": ["fruity"]
+		},
+		{
+			"id": 9684,
+			"flavor_wording": true,
+			"words": ["cane_sugar", "baked_goods", "black_tea"],
+			"words_missed": ["caramel"],
+			"model": ["cane_sugar", "baked_goods", "black_tea", "caramel"]
+		},
+		{
+			"id": 8697,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 12878,
+			"flavor_wording": true,
+			"words": ["date", "citrus", "dark_chocolate"],
+			"model": ["date", "citrus", "dark_chocolate"]
+		},
+		{
+			"id": 14475,
+			"flavor_wording": false,
+			"words": [],
+			"model": []
+		},
+		{
+			"id": 3152,
+			"flavor_wording": true,
+			"words": ["orange", "cinnamon", "caramel"],
+			"model": ["orange", "cinnamon", "caramel"]
+		}
+	],
+	"second_sample": [
+		{
+			"id": 13226,
+			"words": []
+		},
+		{
+			"id": 9655,
+			"words": ["cane_sugar", "caramel", "toffee"]
+		},
+		{
+			"id": 13836,
+			"words": ["spirits", "spice", "floral", "jasmine", "fruity"],
+			"words_wrong": ["fruity"]
+		},
+		{
+			"id": 12849,
+			"words": ["strawberry", "citrus", "fruity"]
+		},
+		{
+			"id": 3500,
+			"words": ["mandarin", "orange", "stone_fruit"]
+		},
+		{
+			"id": 14446,
+			"words": []
+		},
+		{
+			"id": 11862,
+			"words": ["earthy", "spice", "woody", "cocoa"]
+		},
+		{
+			"id": 13459,
+			"words": []
+		},
+		{
+			"id": 3123,
+			"words": ["jasmine", "currant", "chocolate", "wine"]
+		},
+		{
+			"id": 14069,
+			"words": []
+		},
+		{
+			"id": 11485,
+			"words": ["lemon", "hibiscus", "herbal", "apple"]
+		},
+		{
+			"id": 2136,
+			"words": ["nutty", "earthy", "grain", "chocolate"]
+		},
+		{
+			"id": 14679,
+			"words": []
+		},
+		{
+			"id": 13692,
+			"words": []
+		},
+		{
+			"id": 11108,
+			"words": ["cocoa", "peach", "grapefruit", "apricot"]
+		},
+		{
+			"id": 12705,
+			"words": []
+		},
+		{
+			"id": 14302,
+			"words": ["nutty", "cola", "orange", "dark_chocolate", "hazelnut"]
+		},
+		{
+			"id": 9134,
+			"words": []
+		},
+		{
+			"id": 13315,
+			"words": ["currant", "floral", "grape"]
+		},
+		{
+			"id": 6550,
+			"words": ["jasmine", "grape", "cocoa", "stone_fruit", "brown_sugar"]
+		},
+		{
+			"id": 13925,
+			"words": ["milk_chocolate", "nutty", "baked_goods", "caramel", "apricot"]
+		},
+		{
+			"id": 1992,
+			"words": ["dark_chocolate", "apple", "lemongrass", "pear", "plum"]
+		},
+		{
+			"id": 12938,
+			"words": []
+		},
+		{
+			"id": 14535,
+			"words": ["apple", "pear", "molasses", "plum", "grain"]
+		},
+		{
+			"id": 11951,
+			"words": []
+		},
+		{
+			"id": 14158,
+			"words": ["dark_chocolate", "tropical", "pineapple", "apple", "raspberry"]
+		},
+		{
+			"id": 2225,
+			"words": []
+		},
+		{
+			"id": 8003,
+			"words": []
+		},
+		{
+			"id": 12184,
+			"words": ["lemon", "citrus", "jasmine", "black_tea", "chocolate"]
+		},
+		{
+			"id": 9600,
+			"words": ["blueberry", "fruity", "strawberry", "lemongrass", "floral"],
+			"words_wrong": ["fruity"]
+		},
+		{
+			"id": 14391,
+			"words": []
+		},
+		{
+			"id": 7626,
+			"words": ["clove", "spirits", "citrus", "dried_fruit"]
+		},
+		{
+			"id": 13404,
+			"words": []
+		},
+		{
+			"id": 12417,
+			"words": []
+		},
+		{
+			"id": 2081,
+			"words": []
+		},
+		{
+			"id": 13027,
+			"words": []
+		},
+		{
+			"id": 14624,
+			"words": []
+		},
+		{
+			"id": 12040,
+			"words": []
+		},
+		{
+			"id": 13637,
+			"words": []
+		},
+		{
+			"id": 14247,
+			"words": ["strawberry", "cherry", "chocolate", "cola"],
+			"words_missed": ["candy"]
+		},
+		{
+			"id": 12273,
+			"words": []
+		},
+		{
+			"id": 13870,
+			"words": []
+		},
+		{
+			"id": 1937,
+			"words": ["brown_sugar", "milk_chocolate", "caramel", "vanilla"],
+			"words_missed": ["nutty"]
+		},
+		{
+			"id": 12883,
+			"words": ["milk_chocolate", "maple", "orange", "fig"]
+		},
+		{
+			"id": 14480,
+			"words": []
+		},
+		{
+			"id": 10909,
+			"words": ["honey", "grapefruit", "grape", "dark_chocolate", "cherry"]
+		},
+		{
+			"id": 12506,
+			"words": []
+		},
+		{
+			"id": 9922,
+			"words": ["caramel", "chocolate", "wine", "berry"]
+		},
+		{
+			"id": 3157,
+			"words": ["citrus"]
+		},
+		{
+			"id": 2170,
+			"words": ["caramel", "milk_chocolate", "citrus"]
+		},
+		{
+			"id": 13116,
+			"words": []
+		},
+		{
+			"id": 14713,
+			"words": []
+		},
+		{
+			"id": 13726,
+			"words": ["milk_chocolate", "lime", "chocolate", "orange", "peach"]
+		},
+		{
+			"id": 12739,
+			"words": []
+		},
+		{
+			"id": 3390,
+			"words": ["wine", "savory", "apple", "cinnamon", "spice"]
+		},
+		{
+			"id": 14336,
+			"words": []
+		},
+		{
+			"id": 11752,
+			"words": ["honey", "dark_chocolate", "tropical", "spice"]
+		},
+		{
+			"id": 13349,
+			"words": ["tropical", "cane_sugar", "plum", "blackberry", "cocoa"],
+			"words_wrong": ["tropical"]
+		},
+		{
+			"id": 3013,
+			"words": ["nutty", "chocolate", "toffee", "brown_sugar", "grape"]
+		},
+		{
+			"id": 13959,
+			"words": ["wine", "dried_fruit", "tropical", "currant"]
+		},
+		{
+			"id": 12972,
+			"words": []
+		},
+		{
+			"id": 14569,
+			"words": ["nutty", "caramel", "chocolate", "savory", "toffee"]
+		},
+		{
+			"id": 13582,
+			"words": []
+		},
+		{
+			"id": 8414,
+			"words": []
+		},
+		{
+			"id": 14192,
+			"words": ["almond", "honey", "apple", "citrus", "nutty"]
+		},
+		{
+			"id": 4843,
+			"words": ["chocolate", "almond", "toffee", "dried_fruit"]
+		},
+		{
+			"id": 12218,
+			"words": []
+		},
+		{
+			"id": 13815,
+			"words": []
+		},
+		{
+			"id": 12828,
+			"words": []
+		},
+		{
+			"id": 10244,
+			"words": ["dark_chocolate", "caramel", "fig", "apricot", "fermented"]
+		},
+		{
+			"id": 5076,
+			"words": ["spice", "floral"]
+		},
+		{
+			"id": 13438,
+			"words": []
+		},
+		{
+			"id": 6673,
+			"words": ["cocoa", "fruity"]
+		},
+		{
+			"id": 10854,
+			"words": []
+		},
+		{
+			"id": 3102,
+			"words": ["jasmine", "currant", "chocolate", "wine"]
+		},
+		{
+			"id": 14658,
+			"words": ["earthy", "candy", "cocoa", "dark_chocolate", "pear"]
+		},
+		{
+			"id": 12074,
+			"words": ["mandarin"],
+			"words_missed": ["floral"]
+		},
+		{
+			"id": 13671,
+			"words": []
+		},
+		{
+			"id": 12684,
+			"words": []
+		},
+		{
+			"id": 10100,
+			"words": ["black_tea", "dried_fruit", "lemon", "lime", "milk_chocolate"]
+		},
+		{
+			"id": 14281,
+			"words": ["caramel", "brown_sugar", "apple", "candy", "cane_sugar"]
+		},
+		{
+			"id": 13294,
+			"words": []
+		},
+		{
+			"id": 6529,
+			"words": ["woody"],
+			"words_missed": ["nutty"]
+		},
+		{
+			"id": 10710,
+			"words": ["spice", "black_tea", "maple", "citrus", "herbal"]
+		},
+		{
+			"id": 12307,
+			"words": []
+		},
+		{
+			"id": 8736,
+			"words": ["caramel", "milk_chocolate", "orange"]
+		},
+		{
+			"id": 1971,
+			"words": ["citrus", "floral", "caramel", "spice"],
+			"words_missed": ["molasses"]
+		},
+		{
+			"id": 14514,
+			"words": []
+		},
+		{
+			"id": 984,
+			"words": ["dark_chocolate", "nutty", "spice", "floral", "smoky"]
+		},
+		{
+			"id": 9956,
+			"words": ["baked_goods"]
+		},
+		{
+			"id": 3191,
+			"words": ["grapefruit"]
+		},
+		{
+			"id": 14137,
+			"words": ["tea", "cane_sugar", "spice", "honey", "cinnamon"]
+		},
+		{
+			"id": 7372,
+			"words": ["brown_sugar", "caramel", "lemon", "raspberry"]
+		},
+		{
+			"id": 11553,
+			"words": []
+		},
+		{
+			"id": 13150,
+			"words": []
+		},
+		{
+			"id": 14747,
+			"words": ["spice", "caramel", "brown_sugar", "plum", "tea"]
+		},
+		{
+			"id": 13760,
+			"words": ["honey"],
+			"words_wrong": ["honey"]
+		},
+		{
+			"id": 6995,
+			"words": ["grapefruit", "floral", "nutty", "cocoa"]
+		},
+		{
+			"id": 1827,
+			"words": ["fruity", "dark_chocolate", "pepper", "earthy"]
+		},
+		{
+			"id": 7605,
+			"words": ["chocolate", "honey", "almond", "dried_fruit"]
+		}
+	]
+}
