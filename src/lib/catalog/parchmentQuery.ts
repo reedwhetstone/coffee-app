@@ -28,6 +28,8 @@ const APP_TO_PARCHMENT_QUERY_KEY: Readonly<Record<string, string>> = {
 	include_unknown_screen: 'includeUnknownScreen',
 	moisture_max: 'moistureMax',
 	score_protocol: 'scoreProtocol',
+	grower_match: 'growerMatch',
+	grower_country: 'growerCountry',
 	score_value_min: 'scoreValueMin',
 	score_value_max: 'scoreValueMax',
 	price_per_lb_min: 'pricePerLbMin',

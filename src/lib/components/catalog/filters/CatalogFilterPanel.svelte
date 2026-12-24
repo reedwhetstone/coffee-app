@@ -38,6 +38,7 @@
 	import LockedNotice from './LockedNotice.svelte';
 	import RangeFields from './RangeFields.svelte';
 	import DecafFilter from './DecafFilter.svelte';
+	import GrowerFilter from './GrowerFilter.svelte';
 
 	interface Props {
 		access: CatalogFilterAccess;
@@ -106,6 +107,24 @@
 		$filterStore.wholesaleOnly ? 'wholesale' : $filterStore.showWholesale ? 'all' : 'hobbyist'
 	);
 	let wholesaleOnlyLock = $derived(catalogFilterLock(access, 'wholesaleOnly'));
+
+	// ── Certification and farm or producer ────────────────────────────────────
+	let certificationLock = $derived(catalogFilterLock(access, 'certification'));
+	let growerLock = $derived(catalogFilterLock(access, 'grower'));
+	let certifications = $derived(selectedList(filters.certification));
+	let certificationOptions = $derived(
+		countedOptions({
+			values: values.certifications,
+			counts: counts.certifications,
+			selected: certifications
+		})
+	);
+	// Every other option can arrive without the certification counts.
+	let certificationNote = $derived(
+		optionsStatus === 'ready' && counts.certifications === undefined
+			? 'Options are unavailable right now.'
+			: optionsNote
+	);
 
 	// ── Process ───────────────────────────────────────────────────────────────
 	let processLock = $derived(catalogFilterLock(access, 'process'));
@@ -285,6 +304,8 @@
 			return {
 				origin: true,
 				process: catalogFilterLock(access, 'process') === null,
+				certification: has('certification'),
+				grower: has('grower'),
 				decaf: has('decaf'),
 				variety: has('variety_code', 'species_code', 'cultivar_detail'),
 				freshness: has('stocked_days', 'arrival_date'),
@@ -397,6 +418,40 @@
 						<div class="mt-2"><LockedNotice lock={wholesaleOnlyLock} compact /></div>
 					{/if}
 				</fieldset>
+			</div>
+		</details>
+
+		<details bind:open={sections.grower} class={sectionClass} data-catalog-grower>
+			<summary class={summaryClass}>Farm or producer</summary>
+			<div class="mt-4">
+				{#if growerLock}
+					<LockedNotice lock={growerLock} />
+				{:else}
+					<GrowerFilter active={sections.grower} />
+				{/if}
+			</div>
+		</details>
+
+		<details bind:open={sections.certification} class={sectionClass} data-catalog-certification>
+			<summary class={summaryClass}>Certification</summary>
+			<div class="mt-4 space-y-2">
+				{#if certificationLock}
+					<LockedNotice lock={certificationLock} />
+				{:else}
+					<SearchableChecklist
+						id="catalog-panel-certification"
+						label="Certification"
+						searchPlaceholder="Search certifications"
+						options={certificationOptions}
+						emptyText={certificationNote}
+						selected={certifications}
+						onChange={(next) => filterStore.setFilter('certification', next)}
+					/>
+					<p class="text-xs text-muted">
+						Shows coffees with any certification you select. When a supplier lists none, the coffee
+						may still be certified.
+					</p>
+				{/if}
 			</div>
 		</details>
 

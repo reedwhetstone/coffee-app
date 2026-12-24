@@ -8,7 +8,10 @@ import { resolvePrincipal } from '$lib/server/principal';
 import { normalizeCatalogWholesaleScope } from '$lib/server/catalogProxy';
 import { applyBffCatalogCacheHeaders, applyBffCatalogNoStore } from '$lib/server/cacheHeaders';
 import { resolveCatalogAccessCapabilities } from '$lib/server/catalogAccess';
-import { loadCatalogFilterOptions } from '$lib/server/catalogFilterOptions';
+import {
+	loadCatalogFilterOptions,
+	loadCatalogGrowerOptions
+} from '$lib/server/catalogFilterOptions';
 import type { RequestHandler } from './$types';
 
 type CatalogFacetsQuery = NonNullable<Parameters<ParchmentClient['catalog']['facets']>[0]>;
@@ -28,6 +31,9 @@ type CatalogFacetsQuery = NonNullable<Parameters<ParchmentClient['catalog']['fac
  * With `counts=1` the response becomes `{ values, facets, vocabulary?,
  * unstandardizedVarietyCount? }`, counted under the request's catalog filters;
  * see `$lib/server/catalogFilterOptions`.
+ *
+ * With `growers=1` it becomes `{ growers }`: the farm, producer, co-op and mill
+ * names under the request's other filters, or null when they are unavailable.
  */
 export const GET: RequestHandler = async (event) => {
 	const { url } = event;
@@ -44,6 +50,15 @@ export const GET: RequestHandler = async (event) => {
 			mode: resolveCatalogCredentialMode(event.locals),
 			preferHandling: 'lenient'
 		});
+
+		if (url.searchParams.get('growers') === '1') {
+			const access = resolveCatalogAccessCapabilities({ principal });
+			const growers = await loadCatalogGrowerOptions(client, url, access);
+			return json(
+				{ growers },
+				{ headers: applyBffCatalogCacheHeaders(new Headers(), principal.isAuthenticated) }
+			);
+		}
 
 		// The catalog page asks for counts under its active filters. Other callers
 		// keep the original response: option lists for the stocked catalog.

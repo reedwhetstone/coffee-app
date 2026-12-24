@@ -979,7 +979,8 @@ describe('filterStore cup score order', () => {
 			{
 				code: 'entitlement_required',
 				deniedParams: ['scoreProtocol'],
-				message: 'Grade, elevation, and other detail filters require a member account.'
+				message:
+					'Grade, certification, farm, elevation, and other detail filters require a member account.'
 			}
 		]);
 

@@ -1,10 +1,13 @@
 import { test as base, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 export { expect };
-export const test = base.extend({
-	storageState: async ({ baseURL }, use, info) => {
+/** Member unless a test asks for a free account; the fixture API reads it from the id. */
+export const VIEWER_ID_PREFIX = '00000000';
+export const test = base.extend<{ role: 'member' | 'viewer' }>({
+	role: ['member', { option: true }],
+	storageState: async ({ baseURL, role }, use, info) => {
 		if (info.project.name === 'public') return use({ cookies: [], origins: [] });
-		const id = randomUUID();
+		const id = role === 'viewer' ? VIEWER_ID_PREFIX + randomUUID().slice(8) : randomUUID();
 		const session = {
 			access_token: id,
 			refresh_token: id,

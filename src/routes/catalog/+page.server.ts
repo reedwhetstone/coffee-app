@@ -70,6 +70,10 @@ type ParchmentCatalogListQuery = CatalogListQuery & {
 	include_unknown_screen?: 'true';
 	moisture_max?: number;
 	score_protocol?: string;
+	certification?: string[];
+	grower?: string;
+	grower_match?: 'exact';
+	grower_country?: string[];
 	cultivar_detail?: string;
 	type?: string;
 	grade?: string;
@@ -203,6 +207,12 @@ function buildParchmentCatalogQuery(
 	if (searchState.includeUnknownScreen) query.include_unknown_screen = 'true';
 	appendNumberParam(query, 'moisture_max', searchState.moistureMax);
 	appendStringParam(query, 'score_protocol', searchState.scoreProtocol);
+	appendStringArrayParam(query, 'certification', searchState.certifications);
+	if (searchState.grower) {
+		query.grower = searchState.grower.name;
+		if (searchState.grower.exact) query.grower_match = 'exact';
+		appendStringArrayParam(query, 'grower_country', searchState.grower.countries);
+	}
 	appendStringParam(query, 'cultivar_detail', searchState.cultivarDetail);
 	appendStringParam(query, 'type', searchState.type);
 	appendStringParam(query, 'grade', searchState.grade);

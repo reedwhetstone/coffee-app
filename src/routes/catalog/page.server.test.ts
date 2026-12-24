@@ -834,7 +834,7 @@ describe('/catalog page load', () => {
 			'score_protocol'
 		]);
 		expect(viewer.catalogAccessNotice?.message).toBe(
-			'Grade, elevation, and other detail filters are available to members and customer API keys.'
+			'Grade, certification, farm, elevation, and other detail filters are available to members and customer API keys.'
 		);
 		expect(mockCatalogList).toHaveBeenLastCalledWith(
 			expect.not.objectContaining({ gradeCode: expect.anything() })
@@ -869,6 +869,42 @@ describe('/catalog page load', () => {
 				includeUnknownScreen: 'true',
 				moistureMax: 11.5,
 				scoreProtocol: 'sca_2004'
+			})
+		);
+	});
+
+	it('strips certification and farm filters for a free account or visitor, and passes them for members', async () => {
+		const url =
+			'https://app.test/catalog?certification=Organic&certification=Fair%20Trade&grower=La%20Esperanza&grower_match=exact&grower_country=Colombia&country=Kenya';
+		type Loaded = {
+			initialCatalogState: { filters: Record<string, unknown> };
+			catalogAccessNotice: { deniedParams: string[] } | null;
+		};
+		const session = { access_token: 'cookie-token' } as Session | null;
+
+		for (const visitor of [session, null]) {
+			const loaded = (await load(makeLoadInput('viewer', visitor, url))) as Loaded;
+			expect(loaded.initialCatalogState.filters).toEqual({ country: ['Kenya'] });
+			expect(loaded.catalogAccessNotice?.deniedParams).toEqual(['certification', 'grower']);
+			const sent = mockCatalogList.mock.calls.at(-1)?.[0];
+			for (const param of ['certification', 'grower', 'growerMatch', 'growerCountry']) {
+				expect(sent).not.toHaveProperty(param);
+			}
+		}
+
+		const member = (await load(makeLoadInput('member', session, url))) as Loaded;
+		expect(member.catalogAccessNotice).toBeNull();
+		expect(member.initialCatalogState.filters).toEqual({
+			country: ['Kenya'],
+			certification: ['Organic', 'Fair Trade'],
+			grower: { name: 'La Esperanza', exact: true, countries: ['Colombia'] }
+		});
+		expect(mockCatalogList).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				certification: ['Organic', 'Fair Trade'],
+				grower: 'La Esperanza',
+				growerMatch: 'exact',
+				growerCountry: ['Colombia']
 			})
 		);
 	});

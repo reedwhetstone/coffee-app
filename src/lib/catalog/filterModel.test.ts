@@ -478,3 +478,34 @@ describe('transparency', () => {
 		).toEqual(['Process disclosure: High detail']);
 	});
 });
+
+describe('certification and farm or producer chips', () => {
+	it('removes one certification at a time, and a name together with its country', () => {
+		const chips = describeActiveCatalogFilters({
+			filters: {
+				certification: ['Organic', 'Fair Trade'],
+				grower: { name: 'La Esperanza', exact: true, countries: ['Colombia'] }
+			},
+			showWholesale: true,
+			wholesaleOnly: false,
+			includeUnstocked: false
+		});
+		expect(chips.map(({ label, remove, inPanel }) => ({ label, remove, inPanel }))).toEqual([
+			{
+				label: 'Certification: Organic',
+				remove: { kind: 'filter', key: 'certification', value: ['Fair Trade'] },
+				inPanel: true
+			},
+			{
+				label: 'Certification: Fair Trade',
+				remove: { kind: 'filter', key: 'certification', value: ['Organic'] },
+				inPanel: true
+			},
+			{
+				label: 'Farm or producer: La Esperanza (Colombia)',
+				remove: { kind: 'filter', key: 'grower', value: '' },
+				inPanel: true
+			}
+		]);
+	});
+});

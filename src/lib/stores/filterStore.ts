@@ -64,7 +64,9 @@ const UPSTREAM_NOTICE_TO_APP_FILTER_KEY: Readonly<Record<string, string>> = {
 	screenMax: 'screen_size',
 	includeUnknownScreen: 'screen_size',
 	moistureMax: 'moisture_max',
-	scoreProtocol: 'score_protocol'
+	scoreProtocol: 'score_protocol',
+	growerMatch: 'grower',
+	growerCountry: 'grower'
 };
 
 /**

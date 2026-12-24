@@ -12,6 +12,33 @@ const coffees = ['Brazil Lot', 'Guatemala Lot'].map((name, i) => ({
 	processing: 'Washed',
 	link: 'https://example.invalid/lot/' + (i + 1)
 }));
+// The sourcing facts are returned to members only, as in Parchment.
+const sourcing = [
+	{
+		certifications: null,
+		site: 'Fazenda Esperança',
+		farmer: null,
+		producer: 'Fazenda Esperança',
+		cooperative: null,
+		processing_site: null
+	},
+	{
+		certifications: ['Organic', 'Fair Trade'],
+		site: 'Finca La Esperanza',
+		farmer: 'Ana Morales',
+		producer: null,
+		cooperative: null,
+		processing_site: 'Beneficio San Miguel'
+	}
+];
+const growerNames = [
+	{ name: 'Beneficio San Miguel', country: 'Guatemala', kinds: ['mill'], count: 9 },
+	{ name: 'Finca La Esperanza', country: 'Colombia', kinds: ['farm'], count: 4 },
+	{ name: 'Finca La Esperanza', country: 'Guatemala', kinds: ['farm', 'mill'], count: 1 },
+	{ name: 'Ana Morales', country: 'Guatemala', kinds: ['producer'], count: 1 },
+	{ name: 'Fazenda Esperança', country: 'Brazil', kinds: ['farm', 'producer'], count: 1 },
+	{ name: 'Cooperativa del Sur', country: null, kinds: ['co-op'], count: 1 }
+];
 const workspaces = new Map();
 const upstream = createServer(async (req, res) => {
 	const url = new URL(req.url!, 'http://127.0.0.1');
@@ -25,14 +52,68 @@ const upstream = createServer(async (req, res) => {
 		res.setHeader('Content-Type', 'application/json');
 		res.end(JSON.stringify(data));
 	};
-	if (path === '/v1/catalog/facets') return send({ values: {}, facets: {} });
+	const isViewer = id?.startsWith('00000000') === true;
+	const isMember = !isViewer && /^[0-9a-f-]{36}$/.test(id ?? '');
+	const include = url.searchParams.get('include') ?? '';
+	const params = url.searchParams;
+	// Parchment refuses the whole request for a free account that sends these.
+	if (
+		isViewer &&
+		path.startsWith('/v1/catalog') &&
+		(/certification|growers/.test(include) ||
+			['certification', 'grower', 'growerMatch', 'growerCountry'].some((key) => params.has(key)))
+	) {
+		res.statusCode = 403;
+		return send({ error: { code: 'entitlement_required', message: 'Members only' } });
+	}
+	if (path === '/v1/catalog/facets')
+		return send({
+			values: {},
+			facets: include.includes('certification')
+				? {
+						certifications: [
+							{ value: 'Organic', count: 41 },
+							{ value: 'Fair Trade', count: 18 },
+							{ value: 'Rainforest Alliance', count: 7 }
+						]
+					}
+				: {},
+			...(include.includes('growers')
+				? { growers: { suggestions: growerNames, unnamed_coffee_count: 12 } }
+				: {})
+		});
 	if (path === '/v1/conversation/memory')
 		return send({ data: { content: '', updatedBy: null, version: 0 } });
 	if (path === '/v1/catalog') {
-		const data = coffees.filter((c) =>
-			c.name.toLowerCase().includes((url.searchParams.get('name') || '').toLowerCase())
-		);
-		return send({ data, pagination: { total: data.length } });
+		const wanted = params.getAll('certification');
+		const grower = params.get('grower');
+		const countries = params.getAll('growerCountry');
+		const data = coffees
+			.map((c, i) => ({ ...c, ...(isMember ? sourcing[i] : {}) }))
+			.filter((c, i) => {
+				const { certifications, ...names } = sourcing[i];
+				const named = Object.values(names).some((name) =>
+					params.get('growerMatch') === 'exact'
+						? name === grower
+						: name?.toLowerCase().includes(grower?.toLowerCase() ?? '')
+				);
+				return (
+					c.name.toLowerCase().includes((params.get('name') || '').toLowerCase()) &&
+					(wanted.length === 0 || wanted.some((label) => certifications?.includes(label))) &&
+					(!grower || (named && (countries.length === 0 || countries.includes(c.country))))
+				);
+			});
+		return send({
+			data,
+			pagination: {
+				page: Number(params.get('page') ?? 1),
+				limit: Number(params.get('limit') ?? 15),
+				total: data.length,
+				totalPages: 1,
+				hasNext: false,
+				hasPrev: false
+			}
+		});
 	}
 	if (path === '/v1/catalog/origin-price-stats') return send({ originPriceStats: [] });
 	if (id && /^[0-9a-f-]{36}$/.test(id)) {
@@ -43,10 +124,10 @@ const upstream = createServer(async (req, res) => {
 				authKind: 'session',
 				userId: id,
 				sessionIdentity: user,
-				appRoles: ['member'],
-				primaryAppRole: 'member',
-				apiPlan: 'member',
-				ppiAccess: true,
+				appRoles: [isViewer ? 'viewer' : 'member'],
+				primaryAppRole: isViewer ? 'viewer' : 'member',
+				apiPlan: isViewer ? 'viewer' : 'member',
+				ppiAccess: !isViewer,
 				apiScopes: []
 			});
 		if (path === '/v1/catalog/compare' && url.searchParams.get('ids') === '1,2')

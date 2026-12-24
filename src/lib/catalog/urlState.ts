@@ -1,8 +1,21 @@
+/**
+ * A farm, producer, co-op or mill name. One value, because the match and the
+ * countries only mean something together with the name.
+ */
+export interface CatalogGrowerSelection {
+	name: string;
+	/** The whole name as stored. Otherwise the text may be anywhere in a name. */
+	exact?: true;
+	/** Limits the name to these countries, so farms sharing it stay apart. */
+	countries?: string[];
+}
+
 export type CatalogFilterValue =
 	| string
 	| number
 	| boolean
 	| { min: string | number; max: string | number; includeUnknown?: boolean }
+	| CatalogGrowerSelection
 	| string[]
 	| null;
 
@@ -45,6 +58,8 @@ export interface CatalogSearchState {
 	includeUnknownScreen?: boolean;
 	moistureMax?: number;
 	scoreProtocol?: string;
+	certifications?: string[];
+	grower?: CatalogGrowerSelection;
 	cultivarDetail?: string;
 	type?: string;
 	grade?: string;
@@ -129,12 +144,22 @@ function isScreenSize(value: number): boolean {
 export function isMoistureMax(value: number): boolean {
 	return Number.isFinite(value) && value > 0 && value <= MOISTURE_MAX_LIMIT;
 }
+/** Longest text the catalog searches names for; a whole stored name may be longer. */
+export const GROWER_TEXT_MAX_LENGTH = 60;
+
+export function readGrowerSelection(
+	value: CatalogFilterValue | undefined
+): CatalogGrowerSelection | null {
+	return value && typeof value === 'object' && 'name' in value ? value : null;
+}
+
 const MULTI_VALUE_FILTER_KEYS = new Set([
 	'country',
 	'region',
 	'source',
 	...TAXONOMY_CODE_FILTER_KEYS,
-	'grade_code'
+	'grade_code',
+	'certification'
 ]);
 const STRING_FILTER_KEYS = [
 	'origin',
@@ -157,6 +182,8 @@ const FILTER_SERIALIZATION_ORDER = [
 	'continent',
 	'country',
 	'source',
+	'certification',
+	'grower',
 	'decaf',
 	'processing',
 	'processing_base_method',
@@ -311,6 +338,18 @@ export function parseCatalogUrlState(url: URL, routeId = '/catalog'): CatalogUrl
 		};
 	}
 
+	const grower = url.searchParams.get('grower')?.trim();
+	const exactGrower = url.searchParams.get('grower_match') === 'exact';
+	// Parchment rejects a longer text search, so it is dropped here instead of failing the page.
+	if (grower && (exactGrower || grower.length <= GROWER_TEXT_MAX_LENGTH)) {
+		const countries = [...new Set(url.searchParams.getAll('grower_country').filter(Boolean))];
+		filters.grower = {
+			name: grower,
+			...(exactGrower ? { exact: true } : {}),
+			...(countries.length > 0 ? { countries } : {})
+		};
+	}
+
 	// Grade codes are upper case ("KE:AA"); a link typed by hand may not be.
 	if (Array.isArray(filters.grade_code)) {
 		filters.grade_code = [...new Set(filters.grade_code.map((code) => code.toUpperCase()))];
@@ -428,6 +467,14 @@ function appendFilterParam(
 		if (includeUnknownParam && value.includeUnknown === true) {
 			params.append(includeUnknownParam, 'true');
 		}
+		return;
+	}
+
+	const grower = readGrowerSelection(value);
+	if (grower) {
+		params.append('grower', grower.name);
+		if (grower.exact) params.append('grower_match', 'exact');
+		for (const country of grower.countries ?? []) params.append('grower_country', country);
 		return;
 	}
 
@@ -562,7 +609,7 @@ export function buildCatalogUrlSearchParams(
 function readRangeValue(
 	value: CatalogFilterValue | undefined
 ): { min?: number; max?: number } | undefined {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) {
+	if (!value || typeof value !== 'object' || !('min' in value)) {
 		return undefined;
 	}
 
@@ -597,7 +644,7 @@ function readBooleanValue(value: CatalogFilterValue | undefined): boolean | unde
 }
 
 function readIncludeUnknown(value: CatalogFilterValue | undefined): boolean | undefined {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+	if (!value || typeof value !== 'object' || !('min' in value)) return undefined;
 	return value.includeUnknown === true ? true : undefined;
 }
 
@@ -635,6 +682,8 @@ export function catalogUrlStateToSearchState(state: CatalogUrlState): CatalogSea
 		includeUnknownScreen: screenRange ? readIncludeUnknown(state.filters.screen_size) : undefined,
 		moistureMax: parseOptionalNumber(state.filters.moisture_max?.toString() ?? null),
 		scoreProtocol: readStringValue(state.filters.score_protocol),
+		certifications: readArrayValue(state.filters.certification),
+		grower: readGrowerSelection(state.filters.grower) ?? undefined,
 		cultivarDetail: readStringValue(state.filters.cultivar_detail),
 		type: readStringValue(state.filters.type),
 		grade: readStringValue(state.filters.grade),

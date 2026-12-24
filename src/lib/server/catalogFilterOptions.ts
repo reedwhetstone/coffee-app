@@ -1,10 +1,13 @@
 import type { CatalogListQuery, ParchmentClient, components } from '@purveyors/sdk';
 import { toParchmentCatalogQuery, type CatalogQueryValue } from '$lib/catalog/parchmentQuery';
+import { readGrowerOptions } from '$lib/catalog/growers';
+import { stripUnentitledSourcingParams } from '$lib/server/catalogAccess';
 import type {
 	CatalogFacetCount,
 	CatalogFilterOptions,
 	CatalogFilterVocabulary,
 	CatalogGradeEntry,
+	CatalogGrowerOptions,
 	CatalogVocabularyEntry
 } from '$lib/catalog/filterOptions';
 
@@ -34,6 +37,7 @@ type CatalogTaxonomies = components['schemas']['CatalogTaxonomiesResponse']['dat
 /** Request params that describe the page, not which coffees match. */
 const NON_FILTER_QUERY_KEYS = new Set([
 	'counts',
+	'growers',
 	'page',
 	'limit',
 	'sortField',
@@ -50,7 +54,7 @@ const NON_FILTER_QUERY_KEYS = new Set([
 	'tracked'
 ]);
 
-type OptInCounts = 'taxonomy' | 'grading';
+type OptInCounts = 'taxonomy' | 'grading' | 'certification';
 
 /**
  * Controls that show counted options: the Parchment filter params each one
@@ -75,6 +79,7 @@ const SELECTION_FACETS: ReadonlyArray<{
 	{ params: ['process_additive'], facets: ['process_additives'] },
 	{ params: ['arrivalDate'], facets: ['arrivalDates'] },
 	{ params: ['processing_disclosure_level'], facets: ['processing_disclosure_level'] },
+	{ params: ['certification'], facets: ['certifications'], include: 'certification' },
 	{ params: ['varietyCode'], facets: ['varieties'], include: 'taxonomy' },
 	{ params: ['speciesCode'], facets: ['species_codes'], include: 'taxonomy' },
 	{ params: ['dryingMethodCode'], facets: ['drying_methods'], include: 'taxonomy' },
@@ -253,10 +258,29 @@ export interface CatalogFilterOptionsAccess {
 	/** Structured process filters and the variety, species and drying vocabulary. */
 	canUseProcessFacets: boolean;
 	canUseDecafFilter: boolean;
-	/** Grading filters: grade designations, screen size, elevation bands. */
+	/** Grading, certification and farm-or-producer filters. */
 	canUseAdvancedFilters: boolean;
 	/** Cup score range and protocol. */
 	canUsePriceScoreRanges: boolean;
+}
+
+/**
+ * Farm, producer, co-op and mill names under the request's other filters. Read
+ * on its own because the list is far larger than everything else the controls
+ * need. Null when Parchment did not return it.
+ */
+export async function loadCatalogGrowerOptions(
+	client: ParchmentClient,
+	url: URL,
+	access: Pick<CatalogFilterOptionsAccess, 'canUseAdvancedFilters'>
+): Promise<CatalogGrowerOptions | null> {
+	if (!access.canUseAdvancedFilters) return null;
+	const query = withoutParams(toCatalogFilterQuery(url), [
+		'grower',
+		'growerMatch',
+		'growerCountry'
+	]);
+	return readGrowerOptions(await readFacets(client, { ...query, include: 'growers' }));
 }
 
 export async function loadCatalogFilterOptions(
@@ -264,15 +288,26 @@ export async function loadCatalogFilterOptions(
 	url: URL,
 	access: CatalogFilterOptionsAccess
 ): Promise<CatalogFilterOptions> {
-	const filterQuery = toCatalogFilterQuery(url);
+	const filterQuery = stripUnentitledSourcingParams(toCatalogFilterQuery(url), access).query;
 	// The website's locked control must not narrow counts through an unentitled
 	// URL, even if an upstream response includes more metadata than expected.
 	if (!access.canUseDecafFilter) delete filterQuery.decaf;
-	const included: OptInCounts[] = [
+	const entitled: OptInCounts[] = [
 		...(access.canUseProcessFacets ? (['taxonomy'] as const) : []),
-		...(access.canUseAdvancedFilters ? (['grading'] as const) : [])
+		...(access.canUseAdvancedFilters ? (['grading', 'certification'] as const) : [])
 	];
-	const query = withCounts(filterQuery, included);
+	// An API without the certification counts rejects the whole read for asking.
+	// Every other option is still worth showing, so ask again without them.
+	const readBase = async () => {
+		try {
+			const response = await readFacets(client, withCounts(filterQuery, entitled));
+			return { response, included: entitled };
+		} catch (error) {
+			if (!entitled.includes('certification')) throw error;
+			const included = entitled.filter((include) => include !== 'certification');
+			return { response: await readFacets(client, withCounts(filterQuery, included)), included };
+		}
+	};
 
 	// The vocabularies and the counts built from listing totals do not wait for
 	// the facets, which are the slowest read here.
@@ -309,12 +344,12 @@ export async function loadCatalogFilterOptions(
 	const activeSelections = SELECTION_FACETS.filter(
 		(control) =>
 			(!control.requiresDecafFilter || access.canUseDecafFilter) &&
-			(!control.include || included.includes(control.include)) &&
+			(!control.include || entitled.includes(control.include)) &&
 			control.params.some((param) => param in filterQuery)
 	);
 	const [base, alternatives, vocabulary, unstandardizedVarietyCount, grades, scoreProtocols] =
 		await Promise.all([
-			readFacets(client, query),
+			readBase(),
 			Promise.all(
 				activeSelections.map(async (control) => {
 					const needed = control.include ? [control.include] : [];
@@ -336,7 +371,7 @@ export async function loadCatalogFilterOptions(
 			scoreProtocolRead
 		]);
 
-	const { values, facets } = pickOptionFacets(base, included, access);
+	const { values, facets } = pickOptionFacets(base.response, base.included, access);
 	for (const alternative of alternatives) {
 		for (const facet of alternative.control.facets) {
 			if (!alternative.picked) {
