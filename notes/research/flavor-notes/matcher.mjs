@@ -92,24 +92,26 @@ export function matchText(source, isCuppingNotes) {
 
 const distinct = (hits) => new Set(hits.map((hit) => hit.code)).size;
 
-/** The sentences of a description that say what this lot tastes like. */
+/**
+ * The sentences of a description that say what this lot tastes like. Each is an exact slice of
+ * the source. Match them one at a time: joined, a phrase could span words that were apart.
+ */
 export function tasteSentences(description) {
-	return (description ?? '')
-		.split(/(?<=[.!?])\s+|[\r\n•|]+/)
-		.filter((sentence) => {
-			if (GENERAL_CLAIM.test(sentence)) return false;
-			const aboutFarm = FARM_OR_PROCESS.test(sentence);
-			if (TASTE_CUE.test(sentence)) return !aboutFarm || STRONG_CUE.test(sentence);
-			return !aboutFarm && distinct(matchText(sentence, false)) >= 2;
-		})
-		.join('\n');
+	return (description ?? '').split(/(?<=[.!?])\s+|[\r\n•|]+/).filter((sentence) => {
+		if (GENERAL_CLAIM.test(sentence)) return false;
+		const aboutFarm = FARM_OR_PROCESS.test(sentence);
+		if (TASTE_CUE.test(sentence)) return !aboutFarm || STRONG_CUE.test(sentence);
+		return !aboutFarm && distinct(matchText(sentence, false)) >= 2;
+	});
 }
 
 export function pickNotes(row, limit = MAX_NOTES) {
 	const hits = matchText(row.cupping_notes, true).map((h) => ({ ...h, field: 'cupping_notes' }));
 	if (distinct(hits) < 3) {
 		for (const field of ['description_short', 'description_long']) {
-			hits.push(...matchText(tasteSentences(row[field]), false).map((h) => ({ ...h, field })));
+			for (const sentence of tasteSentences(row[field])) {
+				hits.push(...matchText(sentence, false).map((h) => ({ ...h, field })));
+			}
 		}
 	}
 	const first = new Map();

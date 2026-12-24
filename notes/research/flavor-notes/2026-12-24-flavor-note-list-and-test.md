@@ -91,7 +91,7 @@ node notes/research/flavor-notes/matcher.mjs rows.json
 
 1. Normalize: lowercase, remove accents, hyphens to spaces. Keep each character's position so the quote is the supplier's exact text.
 2. In descriptions, keep only sentences about how this lot tastes. Drop sentences about farming, processing, regions or coffees in general.
-3. Match whole words, longest phrase first. Ignored phrases use up their words.
+3. Match whole words, longest phrase first. Ignored phrases use up their words. In descriptions, match each kept sentence on its own, never joined: a line break or bullet ends a sentence, so "dark" on one line and "chocolate" on the next give Chocolate, not Dark chocolate.
 4. Skip a match after a negation ("not", "without", "less", "compared to") or followed by a score ("3/7").
 5. Drop general notes that a specific note replaces. Keep the first five.
 
