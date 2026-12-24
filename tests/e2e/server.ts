@@ -1,4 +1,5 @@
 import { mallard } from './mallard';
+import { mockComparison, mockRows, rowsFor } from './flavorMock';
 import { createServer } from 'node:http';
 import { createServer as vite } from 'vite';
 import { comparisonFixture } from '../../src/lib/genui/compareBrief.fixture';
@@ -84,6 +85,24 @@ const upstream = createServer(async (req, res) => {
 		});
 	if (path === '/v1/conversation/memory')
 		return send({ data: { content: '', updatedBy: null, version: 0 } });
+	if (path === '/v1/catalog' && mockRows) {
+		const wanted = [...params.getAll('ids'), ...params.getAll('coffeeIds')].flatMap((value) =>
+			value.split(',').map(Number)
+		);
+		const all = rowsFor(isMember);
+		const data = wanted.length ? all.filter((row) => wanted.includes(row.id)) : all.slice(0, 9);
+		return send({
+			data,
+			pagination: {
+				page: 1,
+				limit: 9,
+				total: wanted.length ? data.length : 3300,
+				totalPages: 1,
+				hasNext: false,
+				hasPrev: false
+			}
+		});
+	}
 	if (path === '/v1/catalog') {
 		const wanted = params.getAll('certification');
 		const grower = params.get('grower');
@@ -129,6 +148,11 @@ const upstream = createServer(async (req, res) => {
 				apiPlan: isViewer ? 'viewer' : 'member',
 				ppiAccess: !isViewer,
 				apiScopes: []
+			});
+		if (path === '/v1/catalog/compare' && mockRows)
+			return send({
+				data: mockComparison(params.get('ids')!.split(',').map(Number), 5),
+				meta: { maxLots: 6 }
 			});
 		if (path === '/v1/catalog/compare' && url.searchParams.get('ids') === '1,2')
 			return send({ data: comparisonFixture });

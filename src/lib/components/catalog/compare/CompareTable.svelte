@@ -32,7 +32,7 @@
 	};
 
 	function unavailableLabel(key: string): string {
-		if (key.startsWith('taste_')) return 'Not rated';
+		if (key === 'flavor_notes') return 'Not described';
 		return DERIVED_UNAVAILABLE[key] ?? 'Not disclosed';
 	}
 
@@ -247,7 +247,8 @@
 	<p class="text-xs text-muted">
 		Prices are per pound at the tier that applies to the selected quantity. Purveyor Score measures
 		how complete a listing is, not cup quality. "Not disclosed" means the supplier does not list it;
-		"Benchmark unavailable" means there is no origin median to compare against. "Not assessed", "Not
-		rated", and "Not scored" mean Purveyors has not derived that value for the listing yet.
+		"Benchmark unavailable" means there is no origin median to compare against. "Not described"
+		means the supplier does not say how the coffee tastes. "Not assessed" and "Not scored" mean
+		Purveyors has not derived that value for the listing yet.
 	</p>
 </div>

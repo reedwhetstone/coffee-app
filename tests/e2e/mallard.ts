@@ -1,3 +1,5 @@
+import { mockInventory, mockRows } from './flavorMock';
+
 /** Isolated, synthetic Parchment responses for Mallard browser journeys. */
 const coffee = {
 	id: 81001,
@@ -41,7 +43,12 @@ const accounts = new Map<string, Account>();
 // Only model the responses read by these journeys. Every test has a fresh identity.
 export function mallard(id: string, url: URL, method: string, body: Row) {
 	if (!accounts.has(id))
-		accounts.set(id, { roasts: [roast], sales: [], orders: new Map(), inventory: [coffee] });
+		accounts.set(id, {
+			roasts: [roast],
+			sales: [],
+			orders: new Map(),
+			inventory: mockRows ? (mockInventory(coffee) as unknown as (typeof coffee)[]) : [coffee]
+		});
 	const { roasts, sales, orders, inventory } = accounts.get(id)!;
 	const path = url.pathname;
 	const roasted = roasts.reduce((sum, row) => sum + row.oz_in, 0);

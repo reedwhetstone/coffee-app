@@ -1,5 +1,6 @@
 <script lang="ts">
 	import TastingNotesRadar from '$lib/components/TastingNotesRadar.svelte';
+	import FlavorNotesPanel from '$lib/components/catalog/FlavorNotesPanel.svelte';
 	import type { TastingNotes, BrewMethod } from '$lib/types/coffee.types';
 
 	let {
@@ -7,13 +8,13 @@
 		initialRating = null,
 		onSave,
 		onCancel,
-		aiTastingNotes = null
+		coffee = null
 	} = $props<{
 		initialNotes?: TastingNotes | null;
 		initialRating?: number | null;
 		onSave: (notes: TastingNotes, rating: number | null) => void;
 		onCancel: () => void;
-		aiTastingNotes?: TastingNotes | null;
+		coffee?: unknown;
 	}>();
 
 	const brewMethods: { value: BrewMethod; label: string }[] = [
@@ -256,21 +257,16 @@
 		<div class="space-y-4">
 			<div class="rounded-lg bg-surface-canvas p-4 ring-1 ring-line">
 				<h4 class="mb-4 font-medium text-ink">Live Preview</h4>
-				<div class="flex justify-center">
-					<TastingNotesRadar
-						tastingNotes={aiTastingNotes}
-						userTastingNotes={formData}
-						showOverlay={!!aiTastingNotes}
-						size={300}
-						responsive={false}
-					/>
+				<div class="mx-auto max-w-[300px] [&>div]:block">
+					<TastingNotesRadar userTastingNotes={formData} size={260} responsive={true} />
 				</div>
-				{#if aiTastingNotes}
-					<p class="mt-2 text-center text-xs text-muted">
-						Solid circles: AI assessment • Dashed circles: Your assessment
-					</p>
-				{/if}
 			</div>
+
+			<FlavorNotesPanel
+				{coffee}
+				title="Supplier's flavor notes"
+				surfaceClass="bg-surface-canvas ring-1 ring-line"
+			/>
 
 			<!-- Quick Actions -->
 			<div class="rounded-lg bg-surface-panel p-4 ring-1 ring-line">
@@ -283,19 +279,6 @@
 					>
 						Reset to Defaults
 					</button>
-					{#if aiTastingNotes}
-						<button
-							type="button"
-							onclick={() => {
-								if (aiTastingNotes) {
-									formData = JSON.parse(JSON.stringify(aiTastingNotes));
-								}
-							}}
-							class="w-full rounded-md border border-line bg-surface-canvas px-3 py-2 text-muted transition-colors duration-200 hover:bg-accent hover:text-ink"
-						>
-							Start from AI Assessment
-						</button>
-					{/if}
 				</div>
 			</div>
 		</div>

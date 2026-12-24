@@ -24,13 +24,16 @@
 	let isVisible = $state(false);
 	let containerElement: HTMLElement;
 
-	let radius = $derived(size / 2 - 10); // Leave margin for labels
+	let radius = $derived(size / 2 - (size >= 200 ? 26 : 10)); // Leave margin for labels
 	let center = $derived(size / 2);
 	const levels = 5; // 1-5 scale
 
 	// Transform tasting notes to radar data
 	let radarData = $derived(tastingNotes ? transformToRadarData(tastingNotes) : []);
 	let userRadarData = $derived(userTastingNotes ? transformToRadarData(userTastingNotes) : []);
+
+	// A chart of the user's own scores has no other data to take its axes from.
+	let axisData = $derived(radarData.length > 0 ? radarData : userRadarData);
 
 	function transformToRadarData(notes: TastingNotes): RadarDataPoint[] {
 		const axes = ['Body', 'Flavor', 'Acidity', 'Sweetness', 'Aroma'];
@@ -59,7 +62,7 @@
 	}
 
 	function drawChart() {
-		if (!mounted || !svgElement || radarData.length === 0 || !d3Loaded || !window.d3) return;
+		if (!mounted || !svgElement || axisData.length === 0 || !d3Loaded || !window.d3) return;
 
 		const { select } = window.d3;
 		const svg = select(svgElement);
@@ -80,8 +83,8 @@
 		}
 
 		// Draw axis lines (neutral color)
-		const angleSlice = (Math.PI * 2) / radarData.length;
-		radarData.forEach((d, i) => {
+		const angleSlice = (Math.PI * 2) / axisData.length;
+		axisData.forEach((d, i) => {
 			const angle = angleSlice * i - Math.PI / 2;
 			const x2 = center + radius * Math.cos(angle);
 			const y2 = center + radius * Math.sin(angle);
@@ -96,7 +99,7 @@
 				.attr('opacity', 0.2);
 
 			// Add axis labels
-			const labelDistance = radius + 8;
+			const labelDistance = radius + (size >= 200 ? 14 : 8);
 			const labelX = center + labelDistance * Math.cos(angle);
 			const labelY = center + labelDistance * Math.sin(angle);
 
@@ -164,7 +167,7 @@
 
 					circle
 						.append('title')
-						.text(`${isUser ? 'User' : 'AI'} ${d.axis}: ${d.tag} (${d.value}/5)`);
+						.text(`${isUser ? 'Your' : 'AI'} ${d.axis}: ${d.tag} (${d.value}/5)`);
 				}
 			});
 		}
@@ -173,7 +176,7 @@
 		drawCircles(radarData, false);
 
 		// Draw user circles on top if overlay is enabled and user data exists
-		if (showOverlay && userRadarData.length > 0) {
+		if ((showOverlay || radarData.length === 0) && userRadarData.length > 0) {
 			drawCircles(userRadarData, true);
 		}
 

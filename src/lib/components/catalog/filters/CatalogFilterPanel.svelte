@@ -33,6 +33,7 @@
 	} from '$lib/catalog/urlState';
 	import { formatSourceName } from '$lib/utils/formatters';
 	import { DISCLOSURE_LABELS } from '$lib/styles/chartColors';
+	import { FLAVOR_GROUPS, FLAVOR_NOTE_BY_CODE } from '$lib/catalog/flavorNotes';
 	import FilterChips from './FilterChips.svelte';
 	import SearchableChecklist from './SearchableChecklist.svelte';
 	import LockedNotice from './LockedNotice.svelte';
@@ -152,6 +153,26 @@
 		})
 	);
 	let dryingNotes = $derived(familyNotes(vocabulary?.drying_methods));
+
+	// ── Flavor ────────────────────────────────────────────────────────────────
+	// MOCKUP: the selection stays in this panel, and the counts are the list's own.
+	let flavorLock = $derived(catalogFilterLock(access, 'flavor'));
+	let flavors = $state<string[]>([]);
+	const flavorOptions = FLAVOR_GROUPS.flatMap((group) => [
+		{ value: `group:${group.code}`, label: group.label, count: group.count },
+		...group.notes.map((note) => ({
+			value: note.code,
+			label: note.label === group.label ? `${note.label} (general)` : note.label,
+			count: note.count,
+			indent: true,
+			parent: `group:${group.code}`
+		}))
+	]);
+	let shownCount = $derived(
+		flavors.length > 0
+			? flavors.reduce((sum, code) => sum + (FLAVOR_NOTE_BY_CODE.get(code)?.count ?? 0), 0)
+			: resultCount
+	);
 
 	// ── Variety ───────────────────────────────────────────────────────────────
 	let varietyLock = $derived(catalogFilterLock(access, 'variety'));
@@ -303,6 +324,7 @@
 				});
 			return {
 				origin: true,
+				flavor: false,
 				process: catalogFilterLock(access, 'process') === null,
 				certification: has('certification'),
 				grower: has('grower'),
@@ -418,6 +440,29 @@
 						<div class="mt-2"><LockedNotice lock={wholesaleOnlyLock} compact /></div>
 					{/if}
 				</fieldset>
+			</div>
+		</details>
+
+		<details bind:open={sections.flavor} class={sectionClass} data-catalog-flavor>
+			<summary class={summaryClass}>Flavor</summary>
+			<div class="mt-4 space-y-2">
+				{#if flavorLock}
+					<LockedNotice lock={flavorLock} />
+				{:else}
+					<SearchableChecklist
+						id="catalog-panel-flavor"
+						label="Flavor notes"
+						searchPlaceholder="Search flavors, such as blueberry"
+						options={flavorOptions}
+						selected={flavors}
+						listClass="max-h-[28rem]"
+						noMatchText="No flavor note by that name."
+						onChange={(next) => (flavors = next)}
+					/>
+					<p class="text-xs text-muted">
+						Shows coffees whose supplier names any flavor you select.
+					</p>
+				{/if}
 			</div>
 		</details>
 
@@ -848,7 +893,7 @@
 		<button
 			type="button"
 			onclick={() => filterStore.clearFilters()}
-			disabled={activeFilterCount === 0}
+			disabled={activeFilterCount === 0 && flavors.length === 0}
 			class="text-sm text-link hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
 		>
 			Clear all
@@ -858,8 +903,8 @@
 			onclick={onClose}
 			class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-accent/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
 		>
-			Show {resultCount.toLocaleString()}
-			{resultCount === 1 ? 'coffee' : 'coffees'}
+			Show {shownCount.toLocaleString()}
+			{shownCount === 1 ? 'coffee' : 'coffees'}
 		</button>
 	</footer>
 </div>

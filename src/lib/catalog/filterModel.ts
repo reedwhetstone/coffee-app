@@ -41,6 +41,7 @@ export function catalogFilterLock(
 	control:
 		| 'price'
 		| 'process'
+		| 'flavor'
 		| 'decaf'
 		| 'variety'
 		| 'freshness'
@@ -65,6 +66,10 @@ export function catalogFilterLock(
 						reason: 'Members filter by process method, fermentation, additives and drying.',
 						...MEMBER_LOCK
 					};
+		case 'flavor':
+			return access.canUseProcessFacets
+				? null
+				: { reason: 'Members filter by flavor note.', ...MEMBER_LOCK };
 		case 'decaf':
 			return access.canUseDecafFilter
 				? null
