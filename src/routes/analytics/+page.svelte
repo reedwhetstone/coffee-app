@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { PageData } from './$types';
 	import type {
 		PriceSnapshot,
@@ -1203,6 +1203,19 @@
 		if (pending.length === 0) return '';
 		if (pending.length === 1) return pending[0];
 		return `${pending.slice(0, -1).join(', ')} and ${pending.at(-1)}`;
+	});
+
+	// These sections stream in after the browser has looked for a linked one, so go there once
+	// they exist, unless the reader has already moved.
+	let linkedSectionShown = false;
+	$effect(() => {
+		if (!bodyReady || linkedSectionShown) return;
+		linkedSectionShown = true;
+		const id = window.location.hash.slice(1);
+		if (!id) return;
+		void tick().then(() => {
+			if (window.scrollY === 0) document.getElementById(id)?.scrollIntoView();
+		});
 	});
 </script>
 

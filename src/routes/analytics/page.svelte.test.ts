@@ -1469,6 +1469,22 @@ describe('analytics section navigator', () => {
 		expect(container.querySelector('#listing-trends #disclosure-index')).toBeTruthy();
 	});
 
+	it('goes to a section linked by its old name once the section has streamed in', async () => {
+		const scrolled: string[] = [];
+		const original = HTMLElement.prototype.scrollIntoView;
+		HTMLElement.prototype.scrollIntoView = function () {
+			scrolled.push(this.id);
+		};
+		window.location.hash = '#disclosure-index';
+		try {
+			render(AnalyticsPage, { data: createData({ session: createSession(), role: 'viewer' }) });
+			await waitFor(() => expect(scrolled).toEqual(['disclosure-index']));
+		} finally {
+			window.location.hash = '';
+			HTMLElement.prototype.scrollIntoView = original;
+		}
+	});
+
 	it('includes bounded analytics context in the chat CTA prompt for entitled users', async () => {
 		render(AnalyticsPage, {
 			data: createData({ session: createSession(), role: 'viewer', isParchmentIntelligence: true })
