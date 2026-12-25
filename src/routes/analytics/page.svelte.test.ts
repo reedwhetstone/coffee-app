@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import AnalyticsPage from './+page.svelte';
@@ -244,7 +244,6 @@ function createBaseline() {
 			metadataProcessSeries: null,
 			metadataDisclosureSeries: null,
 			metadataPurveyorScoreSeries: null,
-			metadataPurveyorScoreConfidenceSeries: null,
 			metadataPurveyorScoreTierSeries: null
 		}
 	};
@@ -895,7 +894,6 @@ describe('analytics command center hierarchy', () => {
 					metadataProcessSeries: null,
 					metadataDisclosureSeries: null,
 					metadataPurveyorScoreSeries: null,
-					metadataPurveyorScoreConfidenceSeries: null,
 					metadataPurveyorScoreTierSeries: null
 				}
 			})
@@ -952,7 +950,6 @@ describe('analytics command center hierarchy', () => {
 					metadataProcessSeries: null,
 					metadataDisclosureSeries: null,
 					metadataPurveyorScoreSeries: null,
-					metadataPurveyorScoreConfidenceSeries: null,
 					metadataPurveyorScoreTierSeries: null
 				}
 			})
@@ -1132,7 +1129,6 @@ describe('analytics command center hierarchy', () => {
 					metadataProcessSeries: null,
 					metadataDisclosureSeries: null,
 					metadataPurveyorScoreSeries: null,
-					metadataPurveyorScoreConfidenceSeries: null,
 					metadataPurveyorScoreTierSeries: null
 				}
 			})
@@ -1450,9 +1446,10 @@ describe('analytics section navigator', () => {
 			expect(screen.getAllByTestId('analytics-stub')).toHaveLength(1);
 		});
 
-		for (const link of getAnalyticsSectionLinks({ includeDisclosureIndex: false })) {
+		for (const link of getAnalyticsSectionLinks({ includeListingTrends: false })) {
 			expect(container.querySelector(link.href)).toBeTruthy();
 		}
+		expect(container.querySelector('#listing-trends')).toBeNull();
 		expect(container.querySelector('#disclosure-index')).toBeNull();
 	});
 
@@ -1465,8 +1462,26 @@ describe('analytics section navigator', () => {
 			expect(screen.getAllByTestId('analytics-stub')).toHaveLength(3);
 		});
 
-		for (const link of getAnalyticsSectionLinks({ includeDisclosureIndex: true })) {
+		for (const link of getAnalyticsSectionLinks({ includeListingTrends: true })) {
 			expect(container.querySelector(link.href)).toBeTruthy();
+		}
+		// Links saved before the section was renamed still land on it.
+		expect(container.querySelector('#listing-trends #disclosure-index')).toBeTruthy();
+	});
+
+	it('goes to a section linked by its old name once the section has streamed in', async () => {
+		const scrolled: string[] = [];
+		const original = HTMLElement.prototype.scrollIntoView;
+		HTMLElement.prototype.scrollIntoView = function () {
+			scrolled.push(this.id);
+		};
+		window.location.hash = '#disclosure-index';
+		try {
+			render(AnalyticsPage, { data: createData({ session: createSession(), role: 'viewer' }) });
+			await waitFor(() => expect(scrolled).toEqual(['disclosure-index']));
+		} finally {
+			window.location.hash = '';
+			HTMLElement.prototype.scrollIntoView = original;
 		}
 	});
 
@@ -1598,7 +1613,7 @@ describe('analytics premium boundary copy', () => {
 		expect(screen.queryByText('Window summary')).toBeNull();
 	});
 
-	it('adds Purveyor Score metadata trends to the Disclosure Index for Intelligence users', async () => {
+	it('shows Intelligence users how much suppliers say, over the listings we have read', async () => {
 		render(AnalyticsPage, {
 			data: createData({
 				session: createSession(),
@@ -1614,7 +1629,12 @@ describe('analytics premium boundary copy', () => {
 							period: '2026-06-01',
 							lotCount: 20,
 							supplierCount: 4,
-							buckets: [{ key: 'structured', share: 0.55, count: 11, supplierCount: 4 }]
+							buckets: [
+								{ key: 'undisclosed', share: 0.5, count: 10, supplierCount: 3 },
+								{ key: 'structured', share: 0.3, count: 6, supplierCount: 4 },
+								{ key: 'none', share: 0.1, count: 2, supplierCount: 1 },
+								{ key: 'high_detail', share: 0.1, count: 2, supplierCount: 1 }
+							]
 						}
 					],
 					metadataPurveyorScoreSeries: [
@@ -1626,18 +1646,6 @@ describe('analytics premium boundary copy', () => {
 								{ key: 'p25', value: 66, count: 20, supplierCount: 4 },
 								{ key: 'p50', value: 78, count: 20, supplierCount: 4 },
 								{ key: 'p75', value: 88, count: 20, supplierCount: 4 }
-							]
-						}
-					],
-					metadataPurveyorScoreConfidenceSeries: [
-						{
-							period: '2026-06-01',
-							lotCount: 18,
-							supplierCount: 4,
-							buckets: [
-								{ key: 'p25', value: 0.62, count: 18, supplierCount: 4 },
-								{ key: 'p50', value: 0.74, count: 18, supplierCount: 4 },
-								{ key: 'p75', value: 0.91, count: 18, supplierCount: 4 }
 							]
 						}
 					],
@@ -1662,11 +1670,58 @@ describe('analytics premium boundary copy', () => {
 		});
 
 		expect(screen.getByText('Purveyor Score over time')).toBeTruthy();
-		expect(screen.getByText('Purveyor Score confidence over time')).toBeTruthy();
+		expect(screen.queryByText(/confidence over time/)).toBeNull();
 		expect(screen.getByText('How complete are listing details?')).toBeTruthy();
-		expect(screen.getAllByText('Latest median')).toHaveLength(2);
+		expect(screen.getAllByText('Latest median')).toHaveLength(1);
 		expect(screen.getByText('78')).toBeTruthy();
-		expect(screen.getByText('74%')).toBeTruthy();
+
+		const chart = screen
+			.getByRole('heading', { name: 'How much do suppliers say about processing?' })
+			.closest('div') as HTMLElement;
+		// 10 of the 20 are unread, so the shares are of the other 10.
+		const legend = (label: string) =>
+			within(chart).getByText(label).parentElement?.textContent?.replace(/\s+/g, ' ').trim();
+		expect(legend('Method or drying')).toBe('Method or drying 60%');
+		expect(legend('Fermentation time or added ingredients')).toBe(
+			'Fermentation time or added ingredients 20%'
+		);
+		expect(legend('Nothing')).toBe('Nothing 20%');
+		expect(chart).toHaveTextContent('Covers the 10 of 20 coffees whose processing we have read');
+		expect(document.body).not.toHaveTextContent(/disclos|transparen/i);
+	});
+
+	it('offers the listing trends to a member without Intelligence as an upgrade', async () => {
+		render(AnalyticsPage, {
+			data: createData({
+				session: createSession(),
+				role: 'member',
+				marketInsights: {
+					valueSignals: null,
+					signalsSummary: null,
+					signalsAsOf: null,
+					moveStats: null,
+					metadataProcessSeries: [
+						{
+							period: '2026-06-01',
+							lotCount: 20,
+							supplierCount: 4,
+							buckets: [
+								{ key: 'Washed', share: 0.6, count: 12, supplierCount: 4 },
+								{ key: 'undisclosed', share: 0.4, count: 8, supplierCount: 3 }
+							]
+						}
+					],
+					metadataDisclosureSeries: null,
+					metadataPurveyorScoreSeries: null,
+					metadataPurveyorScoreTierSeries: null
+				}
+			})
+		});
+
+		expect(await screen.findByText('See how much suppliers say.')).toBeInTheDocument();
+		expect(screen.getByText('No method recorded')).toBeInTheDocument();
+		expect(screen.queryByText('How much do suppliers say about processing?')).toBeNull();
+		expect(document.body).not.toHaveTextContent(/disclos|transparen/i);
 	});
 
 	it('labels unpublished metadata months when the API reports ISO date periods', async () => {
@@ -1688,7 +1743,6 @@ describe('analytics premium boundary copy', () => {
 					metadataProcessSeries: null,
 					metadataDisclosureSeries: [month('2026-06-01'), month('2026-07-01'), month('2026-09-01')],
 					metadataPurveyorScoreSeries: null,
-					metadataPurveyorScoreConfidenceSeries: null,
 					metadataPurveyorScoreTierSeries: null
 				}
 			})

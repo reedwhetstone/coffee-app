@@ -17,9 +17,10 @@
 	import type { TastingNotes } from '$lib/types/coffee.types';
 	import type { CoffeeCatalog } from '$lib/types/component.types';
 	import {
-		formatProcessDisplayValue,
-		normalizeProcessDisplayValue
-	} from '$lib/catalog/processDisplay';
+		hasProcessingDetails,
+		processingFacts,
+		processingLine
+	} from '$lib/catalog/processingFacts';
 	import {
 		createCatalogProofSummary,
 		getCatalogProofBadges,
@@ -28,12 +29,14 @@
 	} from '$lib/catalog/proofSummary';
 	import { getPurveyorScoreSummary } from '$lib/catalog/purveyorScore';
 	import { sourcingFacts } from '$lib/catalog/growers';
-	import { dryingDisplay, varietyDisplay } from '$lib/catalog/taxonomyDisplay';
+	import { varietyDisplay } from '$lib/catalog/taxonomyDisplay';
 	import type { LotPriceContext, LotPriceTier } from '$lib/catalog/priceContext';
 	import { getDecafPresentation } from '$lib/catalog/decafPresentation';
 	import { formatSourceName } from '$lib/utils/formatters';
 	import PriceHistorySparkline from '$lib/components/catalog/PriceHistorySparkline.svelte';
 	import DecafBadge from '$lib/components/catalog/DecafBadge.svelte';
+	import ProcessingPanel from '$lib/components/catalog/ProcessingPanel.svelte';
+	import { checkRole } from '$lib/types/auth.types';
 
 	let {
 		coffee: initialCoffee,
@@ -129,30 +132,8 @@
 		}
 	}
 
-	type ProcessSummary = {
-		base_method?: string | null;
-		fermentation_type?: string | null;
-		additives?: string[] | null;
-		additive_detail?: string | null;
-		fermentation_duration_hours?: number | null;
-		drying_method?: string | null;
-		notes?: string | null;
-		disclosure_level?: string | null;
-		confidence?: number | null;
-		evidence_available?: boolean | null;
-	};
-
-	type CoffeeWithStructuredProcess = CoffeeCatalog & {
-		process?: ProcessSummary | null;
+	type CoffeeWithProof = CoffeeCatalog & {
 		proof?: CatalogProofSummary | null;
-	};
-
-	type ProcessAnalysis = {
-		headline: string;
-		details: string[];
-		confidenceLabel: string | null;
-		disclosureLabel: string | null;
-		evidenceLabel: string | null;
 	};
 
 	type DetailTab = 'overview' | 'taste-process' | 'pricing' | 'matches';
@@ -293,7 +274,6 @@
 	let hasMultiplePriceTiers = $derived((priceTiers?.length ?? 0) > 1);
 	let bulkSavings = $derived(priceTiers ? getBulkSavings(priceTiers) : null);
 	let purveyorScore = $derived(getPurveyorScoreSummary(coffee));
-	let scorePercent = $derived(`${Math.round(purveyorScore.confidence * 100)}%`);
 	let tierSummary = $derived.by(() => {
 		if (!priceTiers || priceTiers.length < 2) return '';
 		const highestTier = priceTiers[priceTiers.length - 1];
@@ -325,13 +305,21 @@
 		return 'Availability unknown';
 	});
 	let supplierName = $derived(formatSourceName(coffee.source) || 'Unknown supplier');
-	let processAnalysis = $derived.by(() =>
-		buildProcessAnalysis(coffee as CoffeeWithStructuredProcess)
-	);
+	// ADR-005: Parchment sends the processing fields to members only, so their absence is the
+	// free or visitor view unless the signed-in account is a member.
+	let processingAccess = $derived.by((): 'full' | 'partial' | 'locked' => {
+		if (hasProcessingDetails(coffee)) return 'full';
+		const role = (page.data?.auth as PriceHistoryAuth | undefined)?.role;
+		return checkRole(role ?? undefined, 'member') ? 'partial' : 'locked';
+	});
+	let processLine = $derived(processingLine(coffee));
 	let proofBadges = $derived.by(() => {
-		const coffeeWithProof = coffee as CoffeeWithStructuredProcess;
+		const coffeeWithProof = coffee as CoffeeWithProof;
 		const proof = coffeeWithProof.proof ?? createCatalogProofSummary(coffee as CatalogProofInput);
-		return getCatalogProofBadges(proof);
+		return getCatalogProofBadges(proof, {
+			methodListed: processingFacts(coffee).method !== null,
+			processingDetails: processingAccess === 'full'
+		});
 	});
 	let tastingPreview = $derived.by(() => {
 		if (!tastingNotes) return [];
@@ -357,100 +345,6 @@
 
 		return `/catalog?${params.toString()}`;
 	});
-
-	function formatAdditives(additives: string[] | null | undefined): string | null {
-		if (!additives?.length) return null;
-		const cleaned = additives
-			.map((additive) => normalizeProcessDisplayValue(additive))
-			.filter((additive): additive is string => Boolean(additive));
-		if (cleaned.length === 0) return null;
-
-		const disclosedAdditives = cleaned.filter((additive) => additive.toLowerCase() !== 'none');
-		if (disclosedAdditives.length === 0) {
-			return 'No additives disclosed';
-		}
-
-		return `Additives disclosed: ${disclosedAdditives.map(formatProcessDisplayValue).join(', ')}`;
-	}
-
-	function formatDisclosureLabel(value: string | null | undefined): string | null {
-		const cleaned = normalizeProcessDisplayValue(value);
-		if (!cleaned) return null;
-		const labels: Record<string, string> = {
-			high_detail: 'High-detail disclosure',
-			structured: 'Structured disclosure',
-			minimal: 'Minimal disclosure'
-		};
-		return labels[cleaned] ?? formatProcessDisplayValue(cleaned);
-	}
-
-	function formatConfidenceLabel(confidence: number | null | undefined): string | null {
-		if (confidence === undefined || confidence === null) return null;
-		if (confidence >= 0.9) return 'Very high confidence';
-		if (confidence >= 0.8) return 'High confidence';
-		if (confidence >= 0.6) return 'Moderate confidence';
-		return null;
-	}
-
-	function buildProcessAnalysis(coffeeItem: CoffeeWithStructuredProcess): ProcessAnalysis | null {
-		const process = coffeeItem.process ?? {
-			base_method: coffeeItem.processing_base_method,
-			fermentation_type: coffeeItem.fermentation_type,
-			additives: coffeeItem.process_additives,
-			additive_detail: coffeeItem.process_additive_detail,
-			fermentation_duration_hours: coffeeItem.fermentation_duration_hours,
-			drying_method: coffeeItem.drying_method,
-			notes: coffeeItem.processing_notes,
-			disclosure_level: coffeeItem.processing_disclosure_level,
-			confidence: coffeeItem.processing_confidence,
-			evidence_available: coffeeItem.processing_evidence_available
-		};
-
-		const baseMethod = normalizeProcessDisplayValue(process.base_method);
-		const fermentationType = normalizeProcessDisplayValue(process.fermentation_type);
-		const additiveSummary = formatAdditives(process.additives);
-		const additiveDetail = normalizeProcessDisplayValue(process.additive_detail);
-		const drying = dryingDisplay(coffeeItem, normalizeProcessDisplayValue(process.drying_method));
-		const notes = normalizeProcessDisplayValue(process.notes);
-		const disclosureLabel = formatDisclosureLabel(process.disclosure_level);
-		const confidenceLabel = formatConfidenceLabel(process.confidence);
-		const evidenceLabel = process.evidence_available ? 'Supplier evidence available' : null;
-
-		const details = [
-			fermentationType ? `Fermentation: ${formatProcessDisplayValue(fermentationType)}` : null,
-			additiveSummary,
-			additiveDetail ? `Additive detail: ${additiveDetail}` : null,
-			process.fermentation_duration_hours
-				? `Fermentation time: ${process.fermentation_duration_hours} hours`
-				: null,
-			drying.value
-				? `Drying: ${formatProcessDisplayValue(drying.value)}${
-						drying.supplierText ? ` (listed by supplier as: ${drying.supplierText})` : ''
-					}`
-				: null,
-			notes
-		].filter((detail): detail is string => Boolean(detail));
-
-		if (
-			!baseMethod &&
-			details.length === 0 &&
-			!disclosureLabel &&
-			!confidenceLabel &&
-			!evidenceLabel
-		) {
-			return null;
-		}
-
-		return {
-			headline: baseMethod
-				? `${formatProcessDisplayValue(baseMethod)} process transparency`
-				: 'Process transparency',
-			details,
-			confidenceLabel,
-			disclosureLabel,
-			evidenceLabel
-		};
-	}
 
 	function openDetails(tab: DetailTab = 'overview') {
 		onDetailOpen?.();
@@ -920,7 +814,9 @@
 									<div>
 										<dt class="font-semibold text-ink">Process</dt>
 										<dd class="flex flex-wrap items-center gap-2 text-muted">
-											{coffee.processing ?? 'Not disclosed'}
+											{#if processLine || !decafPresentation.isDecaffeinated}
+												<span>{processLine ?? 'Not stated'}</span>
+											{/if}
 											<DecafBadge presentation={decafPresentation} />
 										</dd>
 									</div>
@@ -930,7 +826,7 @@
 									</div>
 									<div>
 										<dt class="font-semibold text-ink">Importer type</dt>
-										<dd class="text-muted">{coffee.type ?? 'Not disclosed'}</dd>
+										<dd class="text-muted">{coffee.type ?? 'Not stated'}</dd>
 									</div>
 									{#if variety.value}
 										<div>
@@ -982,14 +878,13 @@
 									<span class="text-4xl font-bold text-ink">{purveyorScore.score}</span>
 									<span class="font-semibold text-accent">{purveyorScore.tier}</span>
 								</div>
-								<p class="mt-2 text-sm text-muted">Input confidence: {scorePercent}</p>
 								<p class="mt-3 text-xs leading-relaxed text-muted">
-									A proprietary metadata and listing-intelligence score. It rewards structured,
-									comparable sourcing facts and does not rate cup quality or certify suppliers.
+									How complete this listing is: origin, processing, dates, price and taste. It does
+									not rate the coffee or the supplier.
 								</p>
 							</div>
 							<div class="rounded-lg border border-line bg-surface-panel p-4">
-								<p class="text-xs font-semibold text-muted">Proof families</p>
+								<p class="text-xs font-semibold text-muted">This listing includes</p>
 								{#if proofBadges.length > 0}
 									<div class="mt-3 flex flex-wrap gap-2">
 										{#each proofBadges as badge (badge.key)}
@@ -1002,78 +897,33 @@
 										{/each}
 									</div>
 								{:else}
-									<p class="mt-2 text-sm text-muted">No proof-family signals are available yet.</p>
+									<p class="mt-2 text-sm text-muted">No sourcing details are listed.</p>
 								{/if}
 							</div>
 						</aside>
 					</div>
 				{:else if activeTab === 'taste-process'}
-					<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-						<div class="space-y-4">
-							{#if processAnalysis}
-								<div class="rounded-lg border border-line bg-surface-panel p-4">
-									<div class="flex flex-wrap items-center gap-2">
-										<p class="text-xs font-semibold text-organic-rust">Process transparency</p>
-										<DecafBadge presentation={decafPresentation} />
-									</div>
-									<h3 class="mt-1 font-semibold text-ink">{processAnalysis.headline}</h3>
-									{#if processAnalysis.details.length > 0}
-										<ul class="mt-3 space-y-2 text-sm text-muted">
-											{#each processAnalysis.details as detail}
-												<li>{detail}</li>
-											{/each}
-										</ul>
-									{/if}
-									<div class="mt-3 flex flex-wrap gap-2">
-										{#if processAnalysis.disclosureLabel}
-											<span
-												class="rounded-full bg-surface-raised px-2 py-1 text-xs text-muted ring-1 ring-line"
-											>
-												{processAnalysis.disclosureLabel}
-											</span>
-										{/if}
-										{#if processAnalysis.confidenceLabel}
-											<span
-												class="rounded-full bg-surface-raised px-2 py-1 text-xs text-muted ring-1 ring-line"
-											>
-												{processAnalysis.confidenceLabel}
-											</span>
-										{/if}
-										{#if processAnalysis.evidenceLabel}
-											<span
-												class="rounded-full bg-surface-raised px-2 py-1 text-xs text-muted ring-1 ring-line"
-											>
-												{processAnalysis.evidenceLabel}
-											</span>
-										{/if}
-									</div>
+					<ProcessingPanel {coffee} access={processingAccess} />
+					<div
+						class="mt-4 grid gap-4 {tastingPreview.length > 0
+							? 'lg:grid-cols-[minmax(0,1fr)_20rem]'
+							: ''}"
+					>
+						{#if tastingPreview.length > 0}
+							<div class="rounded-lg border border-line bg-surface-panel p-4">
+								<p class="text-xs font-semibold text-muted">Tasting cues</p>
+								<div class="mt-3 flex flex-wrap gap-2">
+									{#each tastingPreview as note}
+										<span
+											class="rounded-full bg-accent-subtle/15 px-3 py-1.5 text-sm font-medium text-ink"
+										>
+											{note.tag}
+											{note.score ? `(${note.score}/5)` : ''}
+										</span>
+									{/each}
 								</div>
-							{:else}
-								<div class="rounded-lg border border-line bg-surface-panel p-4">
-									<h3 class="font-semibold text-ink">Process transparency unavailable</h3>
-									<p class="mt-1 text-sm text-muted">
-										This listing has not disclosed enough structured process metadata for a deeper
-										process summary.
-									</p>
-								</div>
-							{/if}
-
-							{#if tastingPreview.length > 0}
-								<div class="rounded-lg border border-line bg-surface-panel p-4">
-									<p class="text-xs font-semibold text-muted">Tasting cues</p>
-									<div class="mt-3 flex flex-wrap gap-2">
-										{#each tastingPreview as note}
-											<span
-												class="rounded-full bg-accent-subtle/15 px-3 py-1.5 text-sm font-medium text-ink"
-											>
-												{note.tag}
-												{note.score ? `(${note.score}/5)` : ''}
-											</span>
-										{/each}
-									</div>
-								</div>
-							{/if}
-						</div>
+							</div>
+						{/if}
 						<div class="rounded-lg border border-line bg-surface-panel p-4">
 							<p class="text-xs font-semibold text-muted">Tasting profile</p>
 							<div class="mt-3">

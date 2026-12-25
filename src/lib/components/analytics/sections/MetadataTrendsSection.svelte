@@ -3,8 +3,6 @@
 	import {
 		AXIS_LABEL_COLOR,
 		CHART_SERIES,
-		DISCLOSURE_COLORS,
-		DISCLOSURE_LABELS,
 		GRIDLINE_COLOR,
 		NEUTRAL_CATEGORY_COLOR,
 		PROCESS_COLORS
@@ -18,7 +16,6 @@
 		processSeries: MetadataSeriesItem[] | null;
 		disclosureSeries: MetadataSeriesItem[] | null;
 		purveyorScoreSeries: MetadataSeriesItem[] | null;
-		purveyorScoreConfidenceSeries: MetadataSeriesItem[] | null;
 		purveyorScoreTierSeries: MetadataSeriesItem[] | null;
 		viewMode: ViewMode;
 		isParchmentIntelligence: boolean;
@@ -28,7 +25,6 @@
 		processSeries,
 		disclosureSeries,
 		purveyorScoreSeries,
-		purveyorScoreConfidenceSeries,
 		purveyorScoreTierSeries,
 		viewMode,
 		isParchmentIntelligence
@@ -41,7 +37,7 @@
 	let retailScopeNote = $derived(
 		viewMode === 'retail'
 			? null
-			: 'Metadata trends reflect the retail market and do not change with the selected scope.'
+			: 'These trends cover the retail market and do not change with the selected scope.'
 	);
 
 	const processFallback = new Map<string, string>();
@@ -54,13 +50,60 @@
 		return processFallback.get(key) as string;
 	}
 
-	function disclosureColor(key: string): string {
-		return DISCLOSURE_COLORS[key] ?? NEUTRAL_CATEGORY_COLOR;
+	function processLabel(key: string): string {
+		return key === 'undisclosed' ? 'No method recorded' : key;
 	}
 
-	function disclosureLabel(key: string): string {
-		return DISCLOSURE_LABELS[key] ?? key;
-	}
+	const DETAIL_GROUPS = [
+		{ key: 'method', label: 'Method or drying', color: '#7FB069' },
+		{ key: 'detail', label: 'Fermentation time or added ingredients', color: '#586048' },
+		{ key: 'nothing', label: 'Nothing', color: '#C9C2B6' }
+	];
+	const DETAIL_GROUP_OF: Record<string, string> = {
+		high_detail: 'detail',
+		narrative: 'method',
+		structured: 'method',
+		label_only: 'method',
+		none: 'nothing'
+	};
+	/**
+	 * Listings whose processing we have not read ("undisclosed" in the index) say nothing about
+	 * the supplier, so shares are of the listings we have read.
+	 */
+	let detailSeries = $derived(
+		(disclosureSeries ?? []).flatMap((item) => {
+			const read = item.buckets.filter(
+				(bucket) => 'share' in bucket && bucket.key in DETAIL_GROUP_OF
+			);
+			const total = read.reduce((sum, bucket) => sum + bucket.count, 0);
+			// A month with nothing read yet has no shares to draw.
+			if (total === 0) return [];
+			return {
+				...item,
+				lotCount: total,
+				buckets: DETAIL_GROUPS.map(({ key }) => {
+					const members = read.filter((bucket) => DETAIL_GROUP_OF[bucket.key] === key);
+					const count = members.reduce((sum, bucket) => sum + bucket.count, 0);
+					return {
+						key,
+						count,
+						share: count / total,
+						supplierCount: Math.max(0, ...members.map((bucket) => bucket.supplierCount))
+					};
+				})
+			} as MetadataSeriesItem;
+		})
+	);
+	let latestDetail = $derived(detailSeries.at(-1));
+	let latestStocked = $derived(
+		(disclosureSeries ?? [])
+			.find((item) => item.period === latestDetail?.period)
+			?.buckets.reduce((sum, bucket) => sum + bucket.count, 0) ?? 0
+	);
+	const detailColor = (key: string) =>
+		DETAIL_GROUPS.find((group) => group.key === key)?.color ?? NEUTRAL_CATEGORY_COLOR;
+	const detailLabel = (key: string) =>
+		DETAIL_GROUPS.find((group) => group.key === key)?.label ?? key;
 
 	function scoreTierColor(key: string): string {
 		if (key === 'Unscored' || key === 'unscored') return NEUTRAL_CATEGORY_COLOR;
@@ -135,9 +178,9 @@
 		return date.toLocaleDateString('en-US', { month: 'short' });
 	}
 
-	function formatValue(value: number | null, asPercent = false): string {
+	function formatValue(value: number | null): string {
 		if (value == null) return 'N/A';
-		return asPercent ? `${Math.round(value * 100)}%` : Math.round(value).toLocaleString();
+		return Math.round(value).toLocaleString();
 	}
 
 	function xFor(index: number, length: number): number {
@@ -168,14 +211,12 @@
 	}
 
 	let scoreRows = $derived(percentileRows(purveyorScoreSeries));
-	let confidenceRows = $derived(percentileRows(purveyorScoreConfidenceSeries));
 	// Months missing from every series are publication gaps, not market changes.
 	let gapMonths = $derived.by(() => {
 		const all = [
 			processSeries,
 			disclosureSeries,
 			purveyorScoreSeries,
-			purveyorScoreConfidenceSeries,
 			purveyorScoreTierSeries
 		].flatMap((items) => (items ?? []).map((item) => item.period));
 		return missingMonths([...new Set(all)]);
@@ -186,18 +227,12 @@
 			processSeries?.length ||
 				disclosureSeries?.length ||
 				purveyorScoreSeries?.length ||
-				purveyorScoreConfidenceSeries?.length ||
 				purveyorScoreTierSeries?.length
 		)
 	);
 </script>
 
-{#snippet percentileTrend(
-	rows: PercentileRow[],
-	label: string,
-	maxValue: number,
-	asPercent = false
-)}
+{#snippet percentileTrend(rows: PercentileRow[], label: string, maxValue: number)}
 	{@const latest = latestRow(rows)}
 	{#if rows.length > 0}
 		<div class="rounded-lg border border-line bg-surface-canvas p-6 shadow-sm">
@@ -205,13 +240,13 @@
 				<div>
 					<h3 class="text-base font-semibold text-ink">{label}</h3>
 					<p class="mt-1 text-sm text-muted">
-						Monthly market-wide percentile trend from indexed stocked retail listings.
+						How complete stocked retail listings are, month by month.
 					</p>
 				</div>
 				{#if latest}
 					<div class="shrink-0 text-right">
 						<p class="text-xs uppercase tracking-wide text-muted">Latest median</p>
-						<p class="text-xl font-semibold text-ink">{formatValue(latest.p50, asPercent)}</p>
+						<p class="text-xl font-semibold text-ink">{formatValue(latest.p50)}</p>
 					</div>
 				{/if}
 			</div>
@@ -265,7 +300,7 @@
 					opacity="0.7"
 				/>
 				<text x="4" y={SPARK_PAD_TOP + 4} font-size="11" fill={AXIS_LABEL_COLOR}>
-					{formatValue(maxValue, asPercent)}
+					{formatValue(maxValue)}
 				</text>
 				<text x="16" y={SPARK_HEIGHT - SPARK_PAD_BOTTOM} font-size="11" fill={AXIS_LABEL_COLOR}>
 					0
@@ -286,8 +321,8 @@
 			</svg>
 
 			<div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-				<span><span class="font-semibold text-ink">p50</span> median</span>
-				<span><span class="font-semibold text-ink">p25/p75</span> range edges</span>
+				<span>Solid line: median</span>
+				<span>Dashed lines: middle half of listings</span>
 				{#if latest}
 					<span>
 						{latest.count.toLocaleString()} lots · {latest.supplierCount.toLocaleString()} suppliers
@@ -319,28 +354,38 @@
 				<p class="mb-4 mt-1 text-sm text-muted">
 					Share of stocked retail supply by processing method, month over month.
 				</p>
-				<CompositionTrendChart series={processSeries} colorFor={processColor} />
+				<CompositionTrendChart
+					series={processSeries}
+					colorFor={processColor}
+					labelFor={processLabel}
+				/>
 			</div>
 		{/if}
 
 		{#if isParchmentIntelligence}
-			{#if disclosureSeries && disclosureSeries.length > 0}
+			{#if detailSeries.length > 0}
 				<div class="rounded-lg border border-line bg-surface-canvas p-6 shadow-sm">
-					<h3 class="text-base font-semibold text-ink">Is the market disclosing more?</h3>
+					<h3 class="text-base font-semibold text-ink">
+						How much do suppliers say about processing?
+					</h3>
 					<p class="mb-4 mt-1 text-sm text-muted">
-						Processing disclosure levels across stocked retail supply — the transparency trend.
+						Share of stocked retail coffees by what the supplier's listing states.
 					</p>
 					<CompositionTrendChart
-						series={disclosureSeries}
-						colorFor={disclosureColor}
-						labelFor={disclosureLabel}
+						series={detailSeries}
+						colorFor={detailColor}
+						labelFor={detailLabel}
 					/>
+					{#if latestDetail}
+						<p class="mt-3 text-xs text-muted">
+							Covers the {latestDetail.lotCount.toLocaleString()} of {latestStocked.toLocaleString()}
+							coffees whose processing we have read, {formatMonthYear(latestDetail.period)}.
+						</p>
+					{/if}
 				</div>
 			{/if}
 
 			{@render percentileTrend(scoreRows, 'Purveyor Score over time', 100)}
-
-			{@render percentileTrend(confidenceRows, 'Purveyor Score confidence over time', 1, true)}
 
 			{#if purveyorScoreTierSeries && purveyorScoreTierSeries.length > 0}
 				<div class="rounded-lg border border-line bg-surface-canvas p-6 shadow-sm">
@@ -363,12 +408,10 @@
 			>
 				<div class="flex h-full flex-col items-start justify-between gap-4">
 					<div>
-						<h3 class="font-serif text-lg font-medium text-ink">
-							The transparency trend runs deeper.
-						</h3>
+						<h3 class="font-serif text-lg font-medium text-ink">See how much suppliers say.</h3>
 						<p class="mt-1 text-sm text-muted">
-							Parchment Intelligence adds disclosure-level trends, Purveyor Score movement,
-							confidence, and tier distribution over time.
+							Parchment Intelligence adds how much suppliers say about processing and how complete
+							their listings are, month by month.
 						</p>
 					</div>
 				</div>

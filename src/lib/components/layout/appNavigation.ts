@@ -40,16 +40,16 @@ export const analyticsSectionLinks = [
 		description: 'Pricing, suppliers, arrivals, and delistings'
 	},
 	{
-		href: '#disclosure-index',
-		menuHref: '/analytics#disclosure-index',
-		label: 'Disclosure Index',
-		description: 'Metadata and transparency trends'
+		href: '#listing-trends',
+		menuHref: '/analytics#listing-trends',
+		label: 'Listing Trends',
+		description: 'Processing and listing detail by month'
 	}
 ] as const;
 
-export function getAnalyticsSectionLinks(options: { includeDisclosureIndex?: boolean } = {}) {
+export function getAnalyticsSectionLinks(options: { includeListingTrends?: boolean } = {}) {
 	return analyticsSectionLinks.filter((link) => {
-		if (link.href === '#disclosure-index') return Boolean(options.includeDisclosureIndex);
+		if (link.href === '#listing-trends') return Boolean(options.includeListingTrends);
 		return true;
 	});
 }

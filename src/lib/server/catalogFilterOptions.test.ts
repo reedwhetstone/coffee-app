@@ -736,23 +736,12 @@ describe('loadCatalogFilterOptions', () => {
 		});
 	});
 
-	it('counts disclosure levels, and its other levels with the selection removed', async () => {
+	it('keeps a saved processing level narrowing the counts without offering the levels', async () => {
 		const { client, facets } = makeClient({
-			facets: (query) =>
-				'processing_disclosure_level' in query
-					? {
-							values: {},
-							facets: { processing_disclosure_level: [{ value: 'high_detail', count: 291 }] }
-						}
-					: {
-							values: {},
-							facets: {
-								processing_disclosure_level: [
-									{ value: 'structured', count: 2033 },
-									{ value: 'high_detail', count: 291 }
-								]
-							}
-						}
+			facets: () => ({
+				values: { processing_disclosure_level: ['high_detail'] },
+				facets: { processing_disclosure_level: [{ value: 'high_detail', count: 291 }] }
+			})
 		});
 
 		const result = await loadCatalogFilterOptions(
@@ -761,10 +750,31 @@ describe('loadCatalogFilterOptions', () => {
 			member
 		);
 
-		expect(facets).toHaveBeenCalledTimes(2);
-		expect(result.facets.processing_disclosure_level).toEqual([
-			{ value: 'structured', count: 2033 },
-			{ value: 'high_detail', count: 291 }
-		]);
+		expect(facets).toHaveBeenCalledTimes(1);
+		expect(facets.mock.calls[0][0]).toMatchObject({ processing_disclosure_level: 'high_detail' });
+		expect(result.facets.processing_disclosure_level).toBeUndefined();
 	});
+
+	it.each(['process_additive=fruit', 'has_additives=true', 'has_additives=false'])(
+		'keeps every added ingredient selectable while %s is chosen',
+		async (query) => {
+			const all = [
+				{ value: 'fruit', count: 23 },
+				{ value: 'none', count: 2 }
+			];
+			const { client } = makeClient({
+				facets: (sent) => ({
+					values: {},
+					facets: {
+						process_additives:
+							'process_additive' in sent || 'has_additives' in sent ? [all[0]] : all
+					}
+				})
+			});
+
+			const result = await loadCatalogFilterOptions(client, url(query), member);
+
+			expect(result.facets.process_additives).toEqual(all);
+		}
+	);
 });

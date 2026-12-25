@@ -70,8 +70,7 @@
 		if (code === 'decaf_conflict') return 'Decaf status differs';
 		if (code === 'blend_single_origin_conflict') return 'Blend status differs';
 		if (code === 'harvest_year_conflict') return 'Harvest year differs';
-		if (code === 'insufficient_structured_process')
-			return 'Structured process evidence is incomplete';
+		if (code === 'insufficient_structured_process') return 'Some processing details are missing';
 		return code.replaceAll('_', ' ');
 	}
 
@@ -217,7 +216,7 @@
 						</p>
 					{/if}
 					{#if proofBadges(response.data.target.proof).length > 0}
-						<div class="mt-2 flex flex-wrap gap-1.5" aria-label="Target catalog proof signals">
+						<div class="mt-2 flex flex-wrap gap-1.5" aria-label="What this listing includes">
 							{#each proofBadges(response.data.target.proof) as badge (badge.key)}
 								<span
 									class="rounded-full bg-success-subtle px-2 py-0.5 text-[10px] font-semibold text-success-strong ring-1 ring-success/20"
@@ -301,7 +300,7 @@
 									</p>
 								{/if}
 								{#if proofBadges(match.coffee.proof).length > 0}
-									<div class="mt-2 flex flex-wrap gap-1.5" aria-label="Match catalog proof signals">
+									<div class="mt-2 flex flex-wrap gap-1.5" aria-label="What the listing includes">
 										{#each proofBadges(match.coffee.proof) as badge (badge.key)}
 											<span
 												class="rounded-full bg-success-subtle px-2 py-0.5 text-[10px] font-semibold text-success-strong ring-1 ring-success/20"

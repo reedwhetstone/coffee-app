@@ -57,7 +57,7 @@ describe('Navbar', () => {
 		expect(screen.getByRole('link', { name: 'Read' }).getAttribute('href')).toBe(
 			'/analytics#market-read'
 		);
-		expect(screen.getByRole('link', { name: 'Disclosure Index' })).toBeTruthy();
+		expect(screen.getByRole('link', { name: 'Listing Trends' })).toBeTruthy();
 	});
 
 	it('does not advertise signed-in report sections without a signed-in user', () => {
@@ -68,7 +68,7 @@ describe('Navbar', () => {
 		});
 
 		expect(screen.getByRole('link', { name: 'Read' })).toBeTruthy();
-		expect(screen.queryByRole('link', { name: 'Disclosure Index' })).toBeNull();
+		expect(screen.queryByRole('link', { name: 'Listing Trends' })).toBeNull();
 	});
 
 	it('closes the desktop panel after a report-section jump', async () => {

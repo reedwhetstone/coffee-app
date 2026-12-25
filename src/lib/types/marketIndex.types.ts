@@ -30,6 +30,5 @@ export interface MarketIndexInsights {
 	metadataProcessSeries: MetadataSeriesItem[] | null;
 	metadataDisclosureSeries: MetadataSeriesItem[] | null;
 	metadataPurveyorScoreSeries: MetadataSeriesItem[] | null;
-	metadataPurveyorScoreConfidenceSeries: MetadataSeriesItem[] | null;
 	metadataPurveyorScoreTierSeries: MetadataSeriesItem[] | null;
 }

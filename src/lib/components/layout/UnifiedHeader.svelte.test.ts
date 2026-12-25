@@ -47,14 +47,14 @@ describe('UnifiedHeader', () => {
 		expect(screen.getByRole('link', { name: 'Read' }).getAttribute('href')).toBe(
 			'/analytics#market-read'
 		);
-		expect(screen.queryByRole('link', { name: 'Disclosure Index' })).toBeNull();
+		expect(screen.queryByRole('link', { name: 'Listing Trends' })).toBeNull();
 	});
 
 	it('includes signed-in report depth when that section can render', () => {
 		render(UnifiedHeader, { auth: signedInAuth });
 
-		expect(screen.getByRole('link', { name: 'Disclosure Index' }).getAttribute('href')).toBe(
-			'/analytics#disclosure-index'
+		expect(screen.getByRole('link', { name: 'Listing Trends' }).getAttribute('href')).toBe(
+			'/analytics#listing-trends'
 		);
 	});
 

@@ -164,7 +164,7 @@ describe('createCatalogProofSummary', () => {
 });
 
 describe('getCatalogProofBadges', () => {
-	it('returns compact public badges only for families with usable signals', () => {
+	it('names the facts a listing includes, in plain words', () => {
 		const summary = createCatalogProofSummary({
 			country: 'Kenya',
 			region: 'Nyeri',
@@ -182,11 +182,41 @@ describe('getCatalogProofBadges', () => {
 		});
 
 		expect(getCatalogProofBadges(summary).map((badge) => badge.label)).toEqual([
-			'Process disclosed',
-			'Provenance identified',
-			'Freshness dated',
-			'Price listed'
+			'Country and region',
+			'Processing method',
+			'Stock date',
+			'Price'
 		]);
+	});
+
+	it('names processing details for members, and only the method for everyone else', () => {
+		const summary = createCatalogProofSummary({
+			country: 'Kenya',
+			arrival_date: '2026-04-01',
+			price_tiers: [
+				{ min_lbs: 1, price: 9 },
+				{ min_lbs: 10, price: 8 }
+			],
+			process: { base_method: 'Natural', fermentation_duration_hours: 48, drying_method: 'Patio' }
+		});
+		const labels = (shown?: Parameters<typeof getCatalogProofBadges>[1]) =>
+			getCatalogProofBadges(summary, shown).map((badge) => badge.label);
+
+		expect(labels()).toEqual([
+			'Country',
+			'Processing method',
+			'Fermentation time',
+			'Drying method',
+			'Arrival date',
+			'Price breaks'
+		]);
+		expect(labels({ processingDetails: false })).toEqual([
+			'Country',
+			'Processing method',
+			'Arrival date',
+			'Price breaks'
+		]);
+		expect(labels({ methodListed: false })).not.toContain('Processing method');
 	});
 
 	it('does not render badges when all families are unavailable', () => {

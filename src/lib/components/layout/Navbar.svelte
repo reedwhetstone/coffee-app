@@ -31,7 +31,7 @@
 	let isSignedIn = $derived(auth.isSignedIn);
 	let isAnalyticsPage = $derived(currentPath.startsWith('/analytics'));
 	let analyticsSectionLinks = $derived(
-		getAnalyticsSectionLinks({ includeDisclosureIndex: isSignedIn })
+		getAnalyticsSectionLinks({ includeListingTrends: isSignedIn })
 	);
 
 	afterNavigate(() => {

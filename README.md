@@ -63,7 +63,7 @@ Purveyors ships the web app and the external Parchment API as separate HTTP surf
    - `GET https://api.purveyors.io/v1/catalog/compare` compares 2 to 6 coffees side by side for signed-in sessions or API keys with `catalog:read`. Viewers compare 2; members, Parchment Intelligence, and API keys compare up to 6. Parchment enforces the limits; the purveyors.io `/catalog/compare` page is a first-party consumer
    - `GET https://api.purveyors.io/v1/price-index` exposes aggregate `price_index_snapshots` for entitled first-party sessions and customer API keys with Parchment Intelligence access
    - Parchment catalog, owner, and entitled data endpoints require a Bearer credential. Public website catalog pages use a server-held demo key through the coffee-app BFF; deliberately designated Market Index teaser slices remain anonymous
-   - Full catalog responses include structured process transparency fields and `process.evidence_available`, but not raw evidence quotes
+   - Full catalog responses include structured processing fields and `process.evidence_available`, but not raw evidence quotes
    - Green, Origin, and Enterprise API keys share public-data capabilities. Green includes 200 requests per account per UTC calendar month and up to 25 items per read collection response; aggregates and atomic batch receipts keep their documented endpoint bounds, while scopes, owner binding, and Parchment Intelligence entitlements remain independent
    - API-key routes emit account quota and burst headers according to the resolved plan
    - [See API docs](https://api.purveyors.io/docs)

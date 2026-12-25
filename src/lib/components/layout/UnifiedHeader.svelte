@@ -20,7 +20,7 @@
 	let isDashboardPage = $derived(currentPath === '/dashboard');
 	let isMarketIndexPage = $derived(currentPath.startsWith('/analytics'));
 	let marketIndexSectionLinks = $derived(
-		getAnalyticsSectionLinks({ includeDisclosureIndex: isSignedIn })
+		getAnalyticsSectionLinks({ includeListingTrends: isSignedIn })
 	);
 	let primaryCtaLabel = $derived(isMarketIndexPage ? 'See plans' : 'Explore Market Index');
 	let primaryCtaHref = $derived(isMarketIndexPage ? '/subscription' : '/analytics');

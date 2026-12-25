@@ -15,7 +15,7 @@
 
 	let navItems = $derived(
 		isSignedIn
-			? ['Read', 'Signals', 'Market Index', 'Disclosure Index']
+			? ['Read', 'Signals', 'Market Index', 'Listing Trends']
 			: ['Read', 'Signals', 'Market Index']
 	);
 </script>

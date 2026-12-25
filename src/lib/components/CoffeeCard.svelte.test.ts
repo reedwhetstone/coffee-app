@@ -1,11 +1,20 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const pageState = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 vi.mock('$app/state', () => ({ page: pageState }));
 import CoffeeCard from './CoffeeCard.svelte';
 import CoffeeCardDetailContentHarness from './__test-fixtures__/CoffeeCardDetailContentHarness.svelte';
 import type { CoffeeCatalog } from '$lib/types/component.types';
+
+function processingRows(): Record<string, string> {
+	const panel = screen.getByRole('region', { name: 'Processing' });
+	return Object.fromEntries(
+		within(panel)
+			.queryAllByRole('term')
+			.map((term) => [term.textContent ?? '', term.nextElementSibling?.textContent ?? ''])
+	);
+}
 
 function createCoffee(overrides: Partial<CoffeeCatalog> = {}): CoffeeCatalog {
 	return {
@@ -144,7 +153,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 		expect(screen.getByRole('link', { name: /buy from smokin beans/i })).toBeTruthy();
 	});
 
-	it('opens a tabbed slide-out with proof and process details', async () => {
+	it('opens a tabbed slide-out with plain listing and processing facts', async () => {
 		render(CoffeeCard, {
 			coffee: createCoffee(),
 			parseTastingNotes,
@@ -156,16 +165,111 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 		expect(screen.getByRole('dialog', { name: /process lot/i })).toBeTruthy();
 		expect(screen.getByRole('tab', { name: /overview/i })).toBeTruthy();
 		expect(screen.getByRole('tab', { name: /taste & process/i })).toBeTruthy();
-		expect(screen.getByText('Provenance identified')).toBeTruthy();
+		expect(screen.getByText('This listing includes')).toBeTruthy();
+		expect(screen.getByText('Country and region')).toBeTruthy();
+		expect(screen.getByText('Fermentation time')).toBeTruthy();
+		expect(screen.getByText('Natural, anaerobic, about 3 days')).toBeTruthy();
+		expect(screen.queryByText(/Input confidence|proof/i)).toBeNull();
 
 		await fireEvent.click(screen.getByRole('tab', { name: /taste & process/i }));
 
-		expect(screen.getByText('Natural process transparency')).toBeTruthy();
-		expect(screen.getByText('Fermentation: Anaerobic')).toBeTruthy();
-		expect(screen.getByText('Additives disclosed: Fruit')).toBeTruthy();
+		expect(processingRows()).toEqual({
+			Method: 'Natural',
+			Fermentation: 'Anaerobic',
+			'Fermentation time': 'About 3 days (72 hours)',
+			Drying: 'Raised Bed',
+			'Added ingredients': 'Fruit'
+		});
+		const panel = screen.getByRole('region', { name: 'Processing' });
+		expect(within(panel).getByText('Extended fermentation before drying')).toBeTruthy();
+		expect(within(panel).getByText('Summarized from the Example Importer listing')).toBeTruthy();
+		// Levels, confidence, evidence and the raw additive text are internal.
+		expect(panel).not.toHaveTextContent(/disclos|transparen|confidence|evidence|Peach|["“”]/i);
 	});
 
-	it('shows standardized variety and drying names beside the supplier wording', async () => {
+	describe('who sees which processing details', () => {
+		/** Parchment leaves the processing fields out of the row a visitor or free account gets. */
+		function publicCoffee(): CoffeeCatalog {
+			const row = createCoffee({ processing: 'Natural' }) as Record<string, unknown>;
+			for (const key of Object.keys(row)) {
+				if (/^(processing_|process_|fermentation_|drying_)/.test(key)) delete row[key];
+			}
+			return row as unknown as CoffeeCatalog;
+		}
+		async function openProcessing(coffee: CoffeeCatalog, auth: Record<string, unknown> | null) {
+			pageState.data = { auth };
+			const view = render(CoffeeCard, { coffee, parseTastingNotes });
+			await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
+			const overview = screen.getByRole('dialog').textContent ?? '';
+			await fireEvent.click(screen.getByRole('tab', { name: /taste & process/i }));
+			return { view, overview, panel: screen.getByRole('region', { name: 'Processing' }) };
+		}
+		afterEach(() => {
+			pageState.data = {};
+		});
+
+		it.each([
+			['a visitor', null],
+			['a free account', { role: 'viewer', ppiAccess: false }],
+			['Parchment Intelligence without membership', { role: 'viewer', ppiAccess: true }]
+		])('shows %s the method and says members see the rest', async (_who, auth) => {
+			const { overview, panel } = await openProcessing(publicCoffee(), auth);
+
+			expect(processingRows()).toEqual({ Method: 'Natural' });
+			expect(panel).toHaveTextContent(
+				'Members see fermentation, drying and added ingredients when the supplier states them.'
+			);
+			expect(within(panel).getByRole('link', { name: 'See membership' })).toHaveAttribute(
+				'href',
+				'/subscription'
+			);
+			expect(panel).not.toHaveTextContent('The supplier');
+			expect(overview).toContain('Processing method');
+			expect(overview).not.toMatch(/anaerobic|Fermentation time|Drying method/i);
+		});
+
+		it('shows a member everything, with no membership prompt', async () => {
+			const { overview, panel } = await openProcessing(createCoffee(), { role: 'member' });
+
+			expect(Object.keys(processingRows())).toHaveLength(5);
+			expect(panel).not.toHaveTextContent('See membership');
+			expect(overview).toContain('Natural, anaerobic, about 3 days');
+		});
+
+		it('does not sell membership to a member when a surface did not load the details', async () => {
+			const { panel } = await openProcessing(publicCoffee(), { role: 'member' });
+
+			expect(processingRows()).toEqual({ Method: 'Natural' });
+			expect(panel).not.toHaveTextContent(/membership|The supplier/);
+		});
+	});
+
+	it.each([
+		['structured', 'Washed', 'The supplier gives only the method.'],
+		['none', null, 'The supplier does not say how this coffee was processed.'],
+		[null, 'Washed', 'Only the method is recorded for this coffee so far.'],
+		[null, null, 'No processing details are recorded for this coffee yet.']
+	])('with level %s and method %s says: %s', async (level, method, line) => {
+		render(CoffeeCard, {
+			coffee: createCoffee({
+				processing: method,
+				processing_base_method: null,
+				fermentation_type: null,
+				fermentation_duration_hours: null,
+				process_additives: null,
+				drying_method: null,
+				processing_notes: null,
+				processing_disclosure_level: level
+			} as Partial<CoffeeCatalog>),
+			parseTastingNotes
+		});
+		await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
+		await fireEvent.click(screen.getByRole('tab', { name: /taste & process/i }));
+
+		expect(screen.getByRole('region', { name: 'Processing' })).toHaveTextContent(line);
+	});
+
+	it('shows standardized variety names beside the supplier wording, and drying names alone', async () => {
 		render(CoffeeCard, {
 			coffee: createCoffee({
 				cultivar_detail: 'Catimor, Tipica and Pink Borbon',
@@ -189,11 +293,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 
 		await fireEvent.click(screen.getByRole('tab', { name: /taste & process/i }));
 
-		expect(
-			screen.getByText(
-				'Drying: African beds (listed by supplier as: dried on african beds for 21 days)'
-			)
-		).toBeTruthy();
+		expect(processingRows().Drying).toBe('African beds');
 	});
 
 	it('shows the supplier variety text alone when nothing is standardized', async () => {

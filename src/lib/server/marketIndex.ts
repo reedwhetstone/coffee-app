@@ -9,7 +9,7 @@ import { createParchmentServerClient, ParchmentConfigError } from './parchmentCl
  * - value signals (full feed for Parchment Intelligence; public count summary
  *   for everyone else)
  * - price movement significance stats
- * - metadata-trend index (public process slice; disclosure trend for PPI).
+ * - metadata-trend index (public process slice; processing-detail and Purveyor Score trends for PPI).
  *   Supplier score_value trends are deliberately not fetched: supplier scores
  *   are inconsistent/subjective and are not surfaced on the front end.
  *
@@ -39,7 +39,6 @@ const EMPTY_INSIGHTS: MarketIndexInsights = {
 	metadataProcessSeries: null,
 	metadataDisclosureSeries: null,
 	metadataPurveyorScoreSeries: null,
-	metadataPurveyorScoreConfidenceSeries: null,
 	metadataPurveyorScoreTierSeries: null
 };
 
@@ -148,9 +147,6 @@ export async function loadMarketIndexInsights(
 			? client.market.metadataIndex({ dimension: 'purveyor_score', grain: 'month' })
 			: Promise.resolve(null),
 		isParchmentIntelligence && options.includeMetadata !== false
-			? client.market.metadataIndex({ dimension: 'purveyor_score_confidence', grain: 'month' })
-			: Promise.resolve(null),
-		isParchmentIntelligence && options.includeMetadata !== false
 			? client.market.metadataIndex({ dimension: 'purveyor_score_tier', grain: 'month' })
 			: Promise.resolve(null)
 	]);
@@ -158,13 +154,7 @@ export async function loadMarketIndexInsights(
 	const [
 		signalsSettled,
 		statsSettled,
-		[
-			processResult,
-			disclosureResult,
-			purveyorScoreResult,
-			purveyorScoreConfidenceResult,
-			purveyorScoreTierResult
-		]
+		[processResult, disclosureResult, purveyorScoreResult, purveyorScoreTierResult]
 	] = await Promise.all([signalsPromise, statsPromise, metadataPromise]);
 
 	const insights: MarketIndexInsights = { ...EMPTY_INSIGHTS };
@@ -229,8 +219,6 @@ export async function loadMarketIndexInsights(
 	insights.metadataDisclosureSeries = settledBody<MetadataBody>(disclosureResult)?.data ?? null;
 	insights.metadataPurveyorScoreSeries =
 		settledBody<MetadataBody>(purveyorScoreResult)?.data ?? null;
-	insights.metadataPurveyorScoreConfidenceSeries =
-		settledBody<MetadataBody>(purveyorScoreConfidenceResult)?.data ?? null;
 	insights.metadataPurveyorScoreTierSeries =
 		settledBody<MetadataBody>(purveyorScoreTierResult)?.data ?? null;
 

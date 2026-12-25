@@ -178,7 +178,7 @@ describe('catalog', () => {
 		const table = block.data.root.children!.find((n) => n.type === 'table')!;
 		const rows = (table.props as { rows: Array<Record<string, string>> }).rows;
 		expect(rows[0]).toMatchObject({ fact: 'Price at 5 lb', lot1: '$9.19/lb', lot2: '$6.49/lb' });
-		expect(rows[1]).toMatchObject({ lot1: 'Washed', lot2: 'Not disclosed' });
+		expect(rows[1]).toMatchObject({ lot1: 'Washed', lot2: 'Not stated' });
 		expect(buildCompareBrief({ ...(comparisonFixture as object), lots: [] } as never)).toBeNull();
 		expect(
 			buildCompareBrief(comparisonFixture, { priceUnit: 'kg' })!.data.root.children![0]

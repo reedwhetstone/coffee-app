@@ -4,6 +4,30 @@
 
 **Date:** 2026-04-24
 
+> **Presentation amendment (2026-12-25):** Reed approved replacing the
+> "transparency" and "disclosure" language on customer pages with plain processing
+> facts. The stored fields and the API contract below do not change.
+>
+> - `processing_disclosure_level`, `processing_confidence` and `processing_evidence`
+>   (including `evidence_available`) are internal. Customer pages do not show them or
+>   offer them as filters. Links saved with the old level or confidence filters keep
+>   filtering and show a removable chip in plain words. The API keeps its parameters
+>   and fields for existing consumers.
+> - `processing_notes` is Purveyors' own summary, written by our scraper from the
+>   supplier's listing. Show it as "Summarized from the <supplier> listing", never in
+>   quotation marks and never as the supplier's words.
+> - `process_additive_detail` is raw text and stays off customer pages. Additives are
+>   shown as "Added ingredients" with plain names.
+> - `fermentation_duration_hours` holds one number even when the supplier gave a
+>   range, and that number can be the low end, the middle or the top. Show the range
+>   when the summary states it, the exact time when the summary states that time, and
+>   "About" otherwise.
+> - A null `processing_disclosure_level` means Purveyors has not read the listing's
+>   processing. Only a listing that has been read may be described as one where the
+>   supplier does not say.
+>
+> ADR-005 decides which accounts see these details.
+
 ## Context
 
 The legacy `processing` field is a useful display and compatibility label, but it collapses base method, fermentation environment, additives, duration, drying, supplier disclosure quality, and provenance into one string. That is not enough for the co-fermentation and transparency use case. A coffee described as anaerobic natural, a hop co-ferment, and a yeast-inoculated experimental lot can all look similar in the old field while carrying different buyer expectations and disclosure risk.

@@ -319,60 +319,52 @@ export function createCatalogProofSummary(item: CatalogProofInput): CatalogProof
 	};
 }
 
-export function getCatalogProofBadges(summary: CatalogProofSummary): CatalogProofBadge[] {
+/** The facts a listing includes, named plainly. Families, labels and confidence stay internal. */
+export function getCatalogProofBadges(
+	summary: CatalogProofSummary,
+	/** What the surface knows better than the summary: a decaf label is not a processing method. */
+	shown: { methodListed?: boolean; processingDetails?: boolean } = {}
+): CatalogProofBadge[] {
+	const { process, provenance, freshness, pricing } = summary.families;
+	const { methodListed = process.signals.includes('base_method'), processingDetails = true } =
+		shown;
 	const badges: CatalogProofBadge[] = [];
+	const add = (family: CatalogProofFamilyKey, key: string, label: string, title: string) =>
+		badges.push({ key, family, label, title });
 
-	if (summary.families.process.label === 'disclosed') {
-		badges.push({
-			key: 'process-disclosed',
-			family: 'process',
-			label: 'Process disclosed',
-			title: 'Structured process signals are present. This is not certification.'
-		});
+	const hasCountry = provenance.signals.includes('country');
+	const hasRegion = provenance.signals.includes('region');
+	if (hasCountry || hasRegion) {
+		add(
+			'provenance',
+			'origin',
+			hasCountry && hasRegion ? 'Country and region' : hasCountry ? 'Country' : 'Region',
+			'Where the coffee was grown.'
+		);
 	}
-
-	if (summary.families.provenance.label === 'identified') {
-		badges.push({
-			key: 'provenance-identified',
-			family: 'provenance',
-			label: 'Provenance identified',
-			title: 'Origin and supplier-level provenance signals are present.'
-		});
-	} else if (summary.families.provenance.label === 'partial') {
-		badges.push({
-			key: 'provenance-partial',
-			family: 'provenance',
-			label: 'Provenance partial',
-			title: 'Some origin signals are present, but the summary is incomplete.'
-		});
+	if (methodListed) {
+		add('process', 'process-method', 'Processing method', 'How the coffee was processed.');
 	}
-
-	if (
-		summary.families.freshness.label === 'recently_stocked' ||
-		summary.families.freshness.label === 'dated'
-	) {
-		badges.push({
-			key: 'freshness-dated',
-			family: 'freshness',
-			label: 'Freshness dated',
-			title: 'Freshness and availability signals are date-based, not quality claims.'
-		});
+	if (processingDetails && process.signals.includes('fermentation_duration')) {
+		add(
+			'process',
+			'process-fermentation-time',
+			'Fermentation time',
+			'How long the coffee was fermented.'
+		);
 	}
-
-	if (summary.families.pricing.label === 'tiered') {
-		badges.push({
-			key: 'pricing-tiered',
-			family: 'pricing',
-			label: 'Tiered pricing',
-			title: 'Multiple public price tiers are present.'
-		});
-	} else if (summary.families.pricing.label === 'listed') {
-		badges.push({
-			key: 'pricing-listed',
-			family: 'pricing',
-			label: 'Price listed',
-			title: 'A listed per-pound price signal is present.'
-		});
+	if (processingDetails && process.signals.includes('drying_method')) {
+		add('process', 'process-drying', 'Drying method', 'How the coffee was dried.');
+	}
+	if (freshness.signals.includes('arrival_date')) {
+		add('freshness', 'arrival-date', 'Arrival date', 'When the coffee arrived.');
+	} else if (freshness.signals.includes('stocked_date')) {
+		add('freshness', 'stock-date', 'Stock date', 'When the coffee was first in stock.');
+	}
+	if (pricing.label === 'tiered') {
+		add('pricing', 'price', 'Price breaks', 'Lower prices for larger quantities.');
+	} else if (pricing.label === 'listed') {
+		add('pricing', 'price', 'Price', 'A price per pound.');
 	}
 
 	return badges;

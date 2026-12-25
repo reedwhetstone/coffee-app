@@ -54,7 +54,7 @@ ${blogPostLines}
 
 ## Data and Workflows
 
-- Normalized supplier listings with origin, legacy processing labels, structured process transparency, grade, pricing, availability metadata, and opt-in proof summaries
+- Normalized supplier listings with origin, legacy processing labels, structured processing details, grade, pricing, availability metadata, and opt-in proof summaries
 - Beta catalog similarity matching for likely-same-bean and similar-profile research with cautious confidence labels
 - Daily pricing and availability snapshots for catalog and analytics surfaces
 - Inventory, roast, sales, tasting, chat, and workspace workflows in the web app

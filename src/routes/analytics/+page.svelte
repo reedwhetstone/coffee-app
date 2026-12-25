@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { PageData } from './$types';
 	import type {
 		PriceSnapshot,
@@ -76,7 +76,6 @@
 		metadataProcessSeries: null,
 		metadataDisclosureSeries: null,
 		metadataPurveyorScoreSeries: null,
-		metadataPurveyorScoreConfidenceSeries: null,
 		metadataPurveyorScoreTierSeries: null
 	};
 
@@ -107,7 +106,6 @@
 				metadataProcessSeries: base.metadataProcessSeries,
 				metadataDisclosureSeries: base.metadataDisclosureSeries,
 				metadataPurveyorScoreSeries: base.metadataPurveyorScoreSeries,
-				metadataPurveyorScoreConfidenceSeries: base.metadataPurveyorScoreConfidenceSeries,
 				metadataPurveyorScoreTierSeries: base.metadataPurveyorScoreTierSeries
 			};
 			insightsState = 'ready';
@@ -125,7 +123,6 @@
 							metadataProcessSeries: base.metadataProcessSeries,
 							metadataDisclosureSeries: base.metadataDisclosureSeries,
 							metadataPurveyorScoreSeries: base.metadataPurveyorScoreSeries,
-							metadataPurveyorScoreConfidenceSeries: base.metadataPurveyorScoreConfidenceSeries,
 							metadataPurveyorScoreTierSeries: base.metadataPurveyorScoreTierSeries
 						}
 					: {})
@@ -1207,6 +1204,19 @@
 		if (pending.length === 1) return pending[0];
 		return `${pending.slice(0, -1).join(', ')} and ${pending.at(-1)}`;
 	});
+
+	// These sections stream in after the browser has looked for a linked one, so go there once
+	// they exist, unless the reader has already moved.
+	let linkedSectionShown = false;
+	$effect(() => {
+		if (!bodyReady || linkedSectionShown) return;
+		linkedSectionShown = true;
+		const id = window.location.hash.slice(1);
+		if (!id) return;
+		void tick().then(() => {
+			if (window.scrollY === 0) document.getElementById(id)?.scrollIntoView();
+		});
+	});
 </script>
 
 {#if streamedSectionErrors.length > 0}
@@ -1362,7 +1372,7 @@
 						<ul class="mt-3 grid gap-x-6 gap-y-1 text-sm text-muted sm:grid-cols-2">
 							<li>Supplier price ranges and lot-level previews</li>
 							<li>Arrivals, delistings, and movement by origin</li>
-							<li>Processing and disclosure trends over time</li>
+							<li>Processing and listing trends over time</li>
 							<li>Scoped buy signals with evidence per lot</li>
 						</ul>
 					</div>
@@ -1446,22 +1456,22 @@
 	</section>
 
 	{#if !isAnonymous}
-		<section id="disclosure-index" class="scroll-mt-28">
+		<section id="listing-trends" class="relative scroll-mt-28">
 			<AnalyticsSectionHeader
-				title="Disclosure Index"
-				description="Metadata and transparency trends over time: what suppliers are revealing beyond price."
+				title="Listing Trends"
+				description="How coffees are processed, and how much suppliers say about them, month by month."
 			/>
 
 			<MetadataTrendsSection
 				processSeries={marketInsights?.metadataProcessSeries ?? null}
 				disclosureSeries={marketInsights?.metadataDisclosureSeries ?? null}
 				purveyorScoreSeries={marketInsights?.metadataPurveyorScoreSeries ?? null}
-				purveyorScoreConfidenceSeries={marketInsights?.metadataPurveyorScoreConfidenceSeries ??
-					null}
 				purveyorScoreTierSeries={marketInsights?.metadataPurveyorScoreTierSeries ?? null}
 				{viewMode}
 				{isParchmentIntelligence}
 			/>
+			<!-- Links to the old name still land here. -->
+			<span id="disclosure-index" class="absolute top-0 scroll-mt-28"></span>
 		</section>
 	{/if}
 {/if}

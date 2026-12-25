@@ -102,13 +102,14 @@ export const MARKET_INDEX_MODULES = {
 		id: 'metadata-trends',
 		surface: 'market-index',
 		userQuestion: 'How is the offer-list mix changing beyond price?',
-		decision: 'Decide whether process mix or disclosure quality is moving enough to investigate.',
-		overview: 'Metadata trend summaries describe process and transparency changes over time.',
-		anomaly: 'Scope mismatch and disclosure shifts are explicit before the charts.',
+		decision: 'Decide whether process mix or listing detail is moving enough to investigate.',
+		overview:
+			'Metadata trend summaries describe how processing and listing detail change over time.',
+		anomaly: 'Scope mismatch and listing-detail shifts are explicit before the charts.',
 		explanation: 'The module treats metadata as its own market index, not just decoration.',
 		source: 'Monthly metadata index snapshots for stocked retail supply.',
-		primaryAction: 'Upgrade for disclosure depth or ask chat about the current trend.',
-		desktopRepresentation: 'Composition trend charts for process and disclosure series.',
+		primaryAction: 'Upgrade for listing-detail trends or ask chat about the current trend.',
+		desktopRepresentation: 'Composition trend charts for process and listing-detail series.',
 		mobileRepresentation: 'Stacked trend summaries followed by one chart at a time.',
 		qaTask:
 			'Mobile: identify whether the metadata trend follows the selected scope and inspect one source note.'
