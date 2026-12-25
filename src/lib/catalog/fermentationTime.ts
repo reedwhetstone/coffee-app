@@ -71,9 +71,11 @@ export function fermentationTimeText(
 // equal pair reads "About" unless our summary of the listing states that same time.
 //
 // Remove everything below, and the "About" above, once coffee-scraper's `fermentation-time`
-// repair has been applied and this returns 0:
+// repair has been applied. It fills both columns for every time it can confirm, so this count
+// (323 before it) falls to the coffees its log lists as "Not decided" (4 in stock expected):
 //
-//   select count(*) from coffee_catalog where fermentation_duration_hours > 0
+//   select count(*) from coffee_catalog where stocked and public_coffee
+//     and fermentation_duration_hours > 0
 //     and fermentation_hours_min is null and fermentation_hours_max is null;
 
 /** Parchment's comparison cell, which carries no summary to confirm a single time with. */
