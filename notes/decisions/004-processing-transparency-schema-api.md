@@ -18,10 +18,11 @@
 >   quotation marks and never as the supplier's words.
 > - `process_additive_detail` is raw text and stays off customer pages. Additives are
 >   shown as "Added ingredients" with plain names.
-> - `fermentation_duration_hours` holds one number even when the supplier gave a
->   range, and that number can be the low end, the middle or the top. Show the range
->   when the summary states it, the exact time when the summary states that time, and
->   "About" otherwise.
+> - Fermentation time is shown from `fermentation_hours_min` and
+>   `fermentation_hours_max`: exact, a range, "Up to" or "At least". A range is never
+>   read from our summary. Until the scraper's `fermentation-time` repair has run, an
+>   equal pair may be one end of a range, so it reads "About" unless the summary states
+>   that same time. `src/lib/catalog/fermentationTime.ts` says when to remove that.
 > - A null `processing_disclosure_level` means Purveyors has not read the listing's
 >   processing. Only a listing that has been read may be described as one where the
 >   supplier does not say.

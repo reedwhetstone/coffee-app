@@ -125,19 +125,51 @@ describe('CompareTable', () => {
 		expect(within(row).queryByText('Not stated')).toBeNull();
 	});
 
+	it('shows fermentation time and added ingredients, and says when neither is stated', () => {
+		const row = (key: string, label: string, values: (string | null)[]) => ({
+			key,
+			group: 'Process' as const,
+			label,
+			values,
+			relation: 'partial' as const,
+			bestLotIds: []
+		});
+		render(CompareTable, {
+			comparison: {
+				...comparison,
+				rows: [
+					row('fermentation_time', 'Fermentation time', [
+						'24 to 36 hours',
+						'4 days (96 hours)',
+						null
+					]),
+					row('drying', 'Drying', ['Sun-dried (surface not stated), Raised beds', 'Patio', null]),
+					row('added_ingredients', 'Added ingredients', ['Yeast, fruit', 'None', null])
+				]
+			},
+			quantityOptions: [1, 5, 10],
+			onQuantityChange: vi.fn(),
+			onRemove: vi.fn()
+		});
+		const cells = (name: string) =>
+			within(screen.getByRole('rowheader', { name }).closest('tr')!)
+				.getAllByRole('cell')
+				.map((cell) => cell.textContent?.trim());
+		expect(cells('Fermentation time')).toEqual([
+			'24 to 36 hours',
+			'About 4 days (96 hours)',
+			'Not stated'
+		]);
+		expect(cells('Drying')).toEqual(['Sun-dried, raised beds', 'Patio', 'Not stated']);
+		expect(cells('Added ingredients')).toEqual(['Yeast, fruit', 'None', 'Not stated']);
+		expect(document.body.textContent).not.toMatch(/disclos|Not read yet/i);
+	});
+
 	it('labels other derived rows by why the value is missing', () => {
 		render(CompareTable, {
 			comparison: {
 				...comparison,
 				rows: [
-					{
-						key: 'disclosure',
-						group: 'Process',
-						label: 'Process disclosure',
-						values: ['high_detail', null, null],
-						relation: 'partial',
-						bestLotIds: []
-					},
 					{
 						key: 'flavor_notes',
 						group: 'Taste',
@@ -161,10 +193,6 @@ describe('CompareTable', () => {
 			onRemove: vi.fn()
 		});
 		const cells = (name: string) => within(screen.getByRole('rowheader', { name }).closest('tr')!);
-		expect(cells('Processing listed').getAllByText('Not read yet')).toHaveLength(2);
-		expect(
-			cells('Processing listed').getByText('Fermentation time or added ingredients')
-		).toBeInTheDocument();
 		expect(cells('Flavor notes').getAllByText('No flavor notes')).toHaveLength(2);
 		expect(cells('Flavor notes').getByText('Lemon, Caramel')).toBeInTheDocument();
 		expect(

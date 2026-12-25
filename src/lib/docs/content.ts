@@ -460,7 +460,7 @@ const docsPages: DocsPage[] = [
 					'GET /v1/catalog/map is the lightweight authorized spatial projection over the same visibility, filters, entitlement, and notice policy. It is not a second catalog search implementation.',
 					'GET /v1/catalog/proof-coverage returns aggregate proof-summary coverage for the visible catalog scope without raw evidence, supplier quotes, certification language, or row-level proof search leverage.',
 					'GET /v1/catalog/{id}/similar is the beta matching endpoint in the catalog family. It is not anonymous, and it should be presented as candidate discovery rather than accepted identity resolution.',
-					'GET /v1/catalog/compare returns a side-by-side comparison of 2 to 6 coffees at a chosen quantity: price at that quantity, tiers and minimum order, price versus the origin median, availability, origin, process, coffee, and tasting rows, each marked same, partial, or different. Pass include=flavor to add a flavor_notes row. It requires a signed-in session or a catalog:read API key; viewers compare 2 coffees and members, Parchment Intelligence, and API keys compare up to 6.',
+					'GET /v1/catalog/compare returns a side-by-side comparison of 2 to 6 coffees at a chosen quantity: price at that quantity, tiers and minimum order, price versus the origin median, availability, origin, process, coffee, and tasting rows, each marked same, partial, or different. The process rows include fermentation_time and added_ingredients for member sessions; null means the supplier does not state it. Pass include=flavor to add a flavor_notes row. It requires a signed-in session or a catalog:read API key; viewers compare 2 coffees and members, Parchment Intelligence, and API keys compare up to 6.',
 					'The coffee-app same-host /v1/* and /api/catalog-api routes are retired. Do not use them as compatibility paths.',
 					'GET /api/catalog on purveyors.io delegates to the same catalog resource for the first-party product, but it is an internal BFF adapter and not an external contract.'
 				],
@@ -575,6 +575,12 @@ const docsPages: DocsPage[] = [
 							'string',
 							'none',
 							'Advanced process facet. Exact match on normalized fermentation technique, for example Anaerobic, Carbonic Maceration, Yeast Inoculated, Co-Fermented, None Stated, or Unknown. Available to member/admin sessions and customer API keys across every API plan.'
+						],
+						[
+							'fermentationTime',
+							'string (repeatable)',
+							'none',
+							'Total fermentation time the supplier states: under_1_day (under 24 hours), 1_to_3_days (24 up to 72 hours), or 3_days_or_more. Several values match a coffee with any of them, and a stated range can match more than one. Coffees with no stated time never match. Unknown values return 400. Available to member/admin sessions and customer API keys across every API plan.'
 						],
 						[
 							'process_additive',
@@ -721,6 +727,7 @@ const docsPages: DocsPage[] = [
 					'processing remains the backward-compatible public partial match against the legacy display label. Customer API keys on any plan and member/admin sessions may use the structured filters when they need exact processing facts instead of text search.',
 					'processing_base_method, fermentation_type, process_additive, processing_disclosure_level, and processing_confidence_min only match rows where the structured metadata is present. Null supplier metadata is preserved and should not be treated as explicit none. These params return 401 when credentials are missing and 403 for signed-in Viewer sessions; API keys across every plan may use them within the public row projection.',
 					'has_additives=true matches rows with stated added ingredients such as fruit, yeast, hops, mossto, or starter-culture. has_additives=false matches only rows whose additive array is exactly none; it intentionally excludes unknown, unspecified, null, or mixed values. This is also gated as a process facet.',
+					'GET /v1/catalog/facets with include=process counts coffees per fermentationTime choice and per added ingredient. Each half ignores its own selection and follows every other filter.',
 					'process_additive is an array-containment filter. A row with several added ingredients can match any one repeated request pattern only by issuing separate requests today.',
 					'Full rows include process.evidence_available but never expose raw processing_evidence quotes. The dropdown projection does not include the nested process object.',
 					'include=proof adds proof.families.process, provenance, freshness, and pricing plus limitations such as not_certification and raw_evidence_not_included. Its labels are API values; purveyors.io shows the listed facts by name instead.'

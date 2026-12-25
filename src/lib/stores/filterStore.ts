@@ -59,6 +59,7 @@ const UPSTREAM_NOTICE_TO_APP_FILTER_KEY: Readonly<Record<string, string>> = {
 	varietyCode: 'variety_code',
 	speciesCode: 'species_code',
 	dryingMethodCode: 'drying_method_code',
+	fermentationTime: 'fermentation_time',
 	flavorNote: 'flavor_note',
 	flavorGroup: 'flavor_group',
 	gradeCode: 'grade_code',

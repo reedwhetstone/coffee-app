@@ -32,6 +32,7 @@
 		isMoistureMax
 	} from '$lib/catalog/urlState';
 	import { formatSourceName } from '$lib/utils/formatters';
+	import { FERMENTATION_TIME_CHOICES, fermentationTimeLabel } from '$lib/catalog/fermentationTime';
 	import { formatAddedIngredient, formatFermentationType } from '$lib/catalog/processingFacts';
 	import FilterChips from './FilterChips.svelte';
 	import SearchableChecklist from './SearchableChecklist.svelte';
@@ -137,36 +138,51 @@
 	let dryingMethods = $derived(selectedList(filters.drying_method_code));
 	function processOptions(key: string, facet: string, selected: string[]) {
 		return countedOptions({
-			values: values[key === 'process_additive' ? 'process_additives' : key],
+			values: values[key],
 			counts: counts[facet],
 			selected,
 			label: key === 'fermentation_type' ? formatFermentationType : formatProcessDisplayValue,
 			keep: key === 'processing_base_method' ? isFarmProcessFacetOption : isPublicProcessFacetOption
 		});
 	}
+	let fermentationTimes = $derived(selectedList(filters.fermentation_time));
+	let fermentationTimeOptions = $derived(
+		countedOptions({
+			values: FERMENTATION_TIME_CHOICES.map((choice) => choice.value),
+			counts: counts.fermentation_times,
+			// Three fixed choices, so one that matches nothing stays listed.
+			selected: FERMENTATION_TIME_CHOICES.map((choice) => choice.value),
+			label: fermentationTimeLabel,
+			sort: 'given'
+		})
+	);
 	// "Any" and "Supplier says none" are the yes and no of has_additives; the rest name one ingredient.
-	let addedOptions = $derived.by(() => {
-		const named = processOptions('process_additive', 'process_additives', additive).map(
-			(option) => ({ ...option, label: formatAddedIngredient(option.value) })
-		);
-		const none = named.find((option) => option.value === 'none');
-		const ingredients = named.filter((option) => option.value !== 'none');
-		// The count of coffees with any ingredient is not among the facets, so "Any" shows none.
-		return [
-			...(ingredients.length > 0 || filters.has_additives === true
-				? [{ value: 'any', label: 'Any' }]
-				: []),
-			...ingredients,
-			...(none || filters.has_additives === false
-				? [{ value: 'none', label: 'Supplier says none', count: none?.count ?? null }]
-				: [])
-		];
-	});
 	let addedSelected = $derived([
 		...(filters.has_additives === true ? ['any'] : []),
 		...(filters.has_additives === false ? ['none'] : []),
 		...additive
 	]);
+	let addedOptions = $derived.by(() => {
+		// Without Parchment's counts for this control, the ingredients are still counted one by one.
+		const counted = counts.added_ingredients;
+		const listed = countedOptions({
+			values: counted ? [] : values.process_additives,
+			counts: counted ?? counts.process_additives,
+			selected: addedSelected,
+			label: formatAddedIngredient,
+			keep: isPublicProcessFacetOption
+		});
+		const ingredients = listed.filter(({ value }) => value !== 'any' && value !== 'none');
+		const any = listed.find(({ value }) => value === 'any');
+		const none = listed.find(({ value }) => value === 'none');
+		return [
+			...(any || ingredients.length > 0
+				? [{ value: 'any', label: 'Any', count: counted ? any?.count : null }]
+				: []),
+			...ingredients,
+			...(none ? [{ ...none, label: 'Supplier says none' }] : [])
+		];
+	});
 	function setAdded(choice: string | undefined) {
 		filterStore.setFilters({
 			has_additives: choice === 'any' ? true : choice === 'none' ? false : '',
@@ -501,6 +517,18 @@
 						selected={fermentation}
 						onChange={(next) => filterStore.setFilter('fermentation_type', next[0] ?? '')}
 					/>
+					<div>
+						<FilterChips
+							legend="Fermentation time"
+							multiple
+							options={fermentationTimeOptions}
+							selected={fermentationTimes}
+							onChange={(next) => filterStore.setFilter('fermentation_time', next)}
+						/>
+						<p class="mt-2 text-xs text-muted">
+							Only coffees with a stated fermentation time match.
+						</p>
+					</div>
 					<div>
 						<FilterChips
 							legend="Drying"

@@ -21,6 +21,7 @@ const APP_TO_PARCHMENT_QUERY_KEY: Readonly<Record<string, string>> = {
 	variety_code: 'varietyCode',
 	species_code: 'speciesCode',
 	drying_method_code: 'dryingMethodCode',
+	fermentation_time: 'fermentationTime',
 	flavor_note: 'flavorNote',
 	flavor_group: 'flavorGroup',
 	grade_code: 'gradeCode',

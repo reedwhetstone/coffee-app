@@ -480,6 +480,30 @@ describe('processing chips', () => {
 		]);
 	});
 
+	it('gives each fermentation time its own removable chip', () => {
+		expect(
+			describeActiveCatalogFilters({
+				filters: { fermentation_time: ['under_1_day', '3_days_or_more'] },
+				showWholesale: true,
+				wholesaleOnly: false,
+				includeUnstocked: false
+			})
+		).toEqual([
+			{
+				id: 'fermentation_time:under_1_day',
+				label: 'Fermentation time: Under 1 day',
+				remove: { kind: 'filter', key: 'fermentation_time', value: ['3_days_or_more'] },
+				inPanel: true
+			},
+			{
+				id: 'fermentation_time:3_days_or_more',
+				label: 'Fermentation time: 3 days or more',
+				remove: { kind: 'filter', key: 'fermentation_time', value: ['under_1_day'] },
+				inPanel: true
+			}
+		]);
+	});
+
 	it('names added ingredients plainly, and mossto the same way in fermentation', () => {
 		expect(labels({ process_additive: 'mossto' })).toEqual([
 			'Added ingredient: Coffee cherry juice (mossto)'

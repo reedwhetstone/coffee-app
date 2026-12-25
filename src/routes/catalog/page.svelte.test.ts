@@ -1232,6 +1232,64 @@ describe('/catalog filters', () => {
 		expect(panel).not.toHaveTextContent(/transparen|disclos|additive/i);
 	});
 
+	it('filters by any fermentation time chosen, and counts added ingredients', async () => {
+		const baseFetch = vi.mocked(fetch).getMockImplementation()!;
+		vi.mocked(fetch).mockImplementation(async (input, init) => {
+			if (!String(input).startsWith('/api/catalog/filters')) return baseFetch(input, init);
+			const options = await (await baseFetch(input, init)).json();
+			Object.assign(options.facets, {
+				fermentation_times: [
+					{ value: 'under_1_day', count: 116 },
+					{ value: '1_to_3_days', count: 135 },
+					{ value: '3_days_or_more', count: 0 }
+				],
+				added_ingredients: [
+					{ value: 'any', count: 37 },
+					{ value: 'fruit', count: 23 },
+					{ value: 'mossto', count: 13 },
+					{ value: 'botanical', count: 0 },
+					{ value: 'none', count: 2 }
+				]
+			});
+			return new Response(JSON.stringify(options), { status: 200 });
+		});
+		Object.defineProperty(HTMLElement.prototype, 'animate', {
+			configurable: true,
+			value: vi.fn(() => ({ finished: Promise.resolve(), cancel: vi.fn(), play: vi.fn() }))
+		});
+		renderCatalog(
+			createData({
+				session: { access_token: 'member-token' },
+				role: 'member',
+				catalogAccess: memberAccess
+			} as unknown as Partial<PageData>)
+		);
+		await fireEvent.click(screen.getByRole('button', { name: /^All filters/ }));
+		const panel = document.querySelector('[data-catalog-filter-panel]') as HTMLElement;
+		const names = (group: HTMLElement) =>
+			within(group)
+				.getAllByRole('button')
+				.map((button) => button.textContent?.replace(/\s+/g, ' ').trim());
+		const time = await within(panel).findByRole('group', { name: 'Fermentation time' });
+		await waitFor(() =>
+			expect(names(time)).toEqual(['Under 1 day 116', '1 to 3 days 135', '3 days or more 0'])
+		);
+		expect(within(time).getByRole('button', { name: /^3 days or more/ })).toBeDisabled();
+		expect(panel).toHaveTextContent('Only coffees with a stated fermentation time match.');
+		expect(names(within(panel).getByRole('group', { name: 'Added ingredients' }))).toEqual([
+			'Any 37',
+			'Fruit 23',
+			'Coffee cherry juice (mossto) 13',
+			'Supplier says none 2'
+		]);
+
+		await fireEvent.click(within(time).getByRole('button', { name: /^Under 1 day/ }));
+		await fireEvent.click(within(time).getByRole('button', { name: /^1 to 3 days/ }));
+		expect(get(filterStore).filters.fermentation_time).toEqual(['under_1_day', '1_to_3_days']);
+		await fireEvent.click(within(time).getByRole('button', { name: /^Under 1 day/ }));
+		expect(get(filterStore).filters.fermentation_time).toEqual(['1_to_3_days']);
+	});
+
 	it('keeps a saved level or confidence link filtering, with a chip that removes it', async () => {
 		renderCatalog(
 			createData({

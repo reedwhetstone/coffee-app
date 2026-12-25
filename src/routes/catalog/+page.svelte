@@ -818,8 +818,8 @@
 			>
 				<h2 class="text-sm font-semibold">A filter in this link was not applied</h2>
 				<p class="mt-1 text-sm">
-					It names a variety, species, drying method or flavor the catalog does not recognize.
-					Choose one from the filters to narrow these results.
+					It names a variety, species, drying method, flavor or fermentation time the catalog does
+					not recognize. Choose one from the filters to narrow these results.
 				</p>
 			</div>
 		{/if}

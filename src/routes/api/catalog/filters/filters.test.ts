@@ -297,7 +297,7 @@ describe('/api/catalog/filters', () => {
 			]);
 			expect(mockFacets).toHaveBeenCalledWith(
 				expect.objectContaining({
-					include: 'taxonomy,flavor,grading,certification',
+					include: 'taxonomy,flavor,process,grading,certification',
 					varietyCode: 'bourbon'
 				})
 			);

@@ -4,6 +4,7 @@ import {
 	isFarmProcessFacetOption,
 	normalizeProcessDisplayValue
 } from '$lib/catalog/processDisplay';
+import { fermentationTimeText, type FermentationTimeFields } from '$lib/catalog/fermentationTime';
 import { dryingDisplay } from '$lib/catalog/taxonomyDisplay';
 
 /** What one coffee's listing says about its processing, in the words the site shows. */
@@ -20,10 +21,9 @@ export interface ProcessingFacts {
 	listingRead: boolean;
 }
 
-interface ProcessingFields extends DecafPresentationInput {
+interface ProcessingFields extends DecafPresentationInput, FermentationTimeFields {
 	processing_base_method?: string | null;
 	fermentation_type?: string | null;
-	fermentation_duration_hours?: number | null;
 	process_additives?: string[] | null;
 	processing_notes?: string | null;
 	processing_disclosure_level?: string | null;
@@ -31,8 +31,8 @@ interface ProcessingFields extends DecafPresentationInput {
 }
 
 /**
- * Internal levels, in plain words, for saved links that still filter by them and for the
- * comparison row that still reports them (ADR-004). Nothing new should offer them.
+ * Internal levels, in plain words, for saved links that still filter by them (ADR-004).
+ * Nothing new should offer them.
  */
 export const PROCESSING_LEVEL_LABELS: Record<string, string> = {
 	none: 'Nothing',
@@ -71,75 +71,6 @@ export function hasProcessingDetails(coffee: unknown): boolean {
 	return typeof coffee === 'object' && coffee !== null && 'processing_base_method' in coffee;
 }
 
-const RANGE =
-	/(up to\s+)?(\d+(?:\.\d+)?)(?:\s*(?:-|–|—|to|or)\s*(\d+(?:\.\d+)?))?[\s-]*(hours?|hrs?|h|days?)\b/gi;
-const OTHER_STAGE =
-	/\b(?:dry|dries|dried|drying|dr[iy]ers?|sun-?dried|sundried|rest\w*|soak\w*|stabili\w*)\b/i;
-/** "Between 42 and 72 hours" is a range too. */
-const BETWEEN = /\bbetween\s+(\d+(?:\.\d+)?)\s+and\s+(?=\d)/gi;
-const FERMENTING = /ferment|macerat|anaerobic/i;
-/** "Dry" fermentation is fermentation without water, not drying. */
-const WITHOUT_WATER =
-	/\bdry[- ](ferment)|\b(ferment(?:ed|ation)) dry\b|\b(hours) dry(?=\s*(?:[;,.]|$))/gi;
-const JOIN = String.raw`\b(?:and|then|before|after|until|with|followed\s+by|prior\s+to)\b`;
-const SENTENCE_BREAK = String.raw`[;,]|\.(?!\d)`;
-const STAGE_BREAKS = [
-	SENTENCE_BREAK,
-	// "... then dried on raised beds": a joining word that leads into another stage.
-	String.raw`(?=${JOIN}(?:(?!${JOIN}|${SENTENCE_BREAK}).)*?${OTHER_STAGE.source})`,
-	// "... after 36 hours of fermentation", but not "rested 2 days before pulping to start
-	// fermentation", where the earlier time is the fermentation.
-	String.raw`(?=${JOIN}(?:(?!${JOIN}|${SENTENCE_BREAK}|\bto\s+[a-z]).)*?(?:${FERMENTING.source}))`
-];
-const STAGE_BREAK = new RegExp(STAGE_BREAKS.join('|'), 'i');
-
-/**
- * The time in words. The stored hours are one number even when the supplier gave a range, and
- * they can be its low end, middle or top. So the range is shown when the description states it,
- * an exact time only when the description states that same time, and "about" otherwise.
- */
-function fermentationTime(
-	hours: number | null | undefined,
-	notes: string | null
-): { full: string; short: string } | null {
-	if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0) return null;
-	let exact = false;
-	let range: string | null = null;
-	// Each time belongs to the stage named beside it, however the sentence is punctuated.
-	const clauses = (notes ?? '')
-		.replace(WITHOUT_WATER, '$1$2$3')
-		.replace(BETWEEN, '$1 to ')
-		.split(STAGE_BREAK);
-	for (const clause of clauses) {
-		const fermenting = !OTHER_STAGE.test(clause);
-		for (const [, upTo, low, high, unit] of clause.matchAll(RANGE)) {
-			const scale = unit.toLowerCase().startsWith('d') ? 24 : 1;
-			const words = scale === 24 ? 'days' : 'hours';
-			if (!upTo && !high)
-				exact ||= Number(low) * scale === hours && (fermenting || FERMENTING.test(clause));
-			else if (!fermenting) continue;
-			else if (upTo && !high && Number(low) * scale === hours) range ??= `Up to ${low} ${words}`;
-			else if (
-				high &&
-				FERMENTING.test(clause) &&
-				Number(low) * scale <= hours &&
-				hours <= Number(high) * scale
-			)
-				range ??= `${low} to ${high} ${words}`;
-		}
-	}
-	if (range) return { full: range, short: range };
-
-	const rounded = Math.round(hours * 10) / 10;
-	const stated = `${rounded} ${rounded === 1 ? 'hour' : 'hours'}`;
-	const inDays = hours >= 48 && hours % 24 === 0;
-	const about = exact ? '' : 'About ';
-	return {
-		full: about + (inDays ? `${hours / 24} days (${stated})` : stated),
-		short: about + (inDays ? `${hours / 24} days` : stated)
-	};
-}
-
 /** "Sun-dried, raised beds": only the first name in a list keeps its capital. */
 function sentence(labels: string[]): string {
 	return labels
@@ -149,6 +80,11 @@ function sentence(labels: string[]): string {
 				: label.charAt(0).toLowerCase() + label.slice(1)
 		)
 		.join(', ');
+}
+
+/** Drying labels joined with commas, as one phrase: "Sun-dried, raised beds". */
+export function formatDrying(labels: string): string {
+	return sentence(labels.replace(' (surface not stated)', '').split(', '));
 }
 
 function formatAdded(additives: string[] | null | undefined): string | null {
@@ -184,10 +120,8 @@ export function processingFacts(coffee: unknown): ProcessingFacts {
 		method: readMethod(fields),
 		decafMethod: getDecafPresentation(fields).methodLabel,
 		fermentation: readFermentation(fields),
-		fermentationTime: fermentationTime(fields.fermentation_duration_hours, notes)?.full ?? null,
-		drying: drying
-			? sentence(formatProcessDisplayValue(drying).replace(' (surface not stated)', '').split(', '))
-			: null,
+		fermentationTime: fermentationTimeText(fields, notes)?.full ?? null,
+		drying: drying ? formatDrying(formatProcessDisplayValue(drying)) : null,
 		added: formatAdded(fields.process_additives)
 	};
 	// A summary such as "Washed" only repeats the facts above it.
@@ -219,10 +153,7 @@ export function processingLine(coffee: unknown): string | null {
 		fermentation && !method?.toLowerCase().includes(fermentation.toLowerCase())
 			? fermentation
 			: null,
-		fermentationTime(
-			fields.fermentation_duration_hours,
-			normalizeProcessDisplayValue(fields.processing_notes)
-		)?.short
+		fermentationTimeText(fields, normalizeProcessDisplayValue(fields.processing_notes))?.short
 	].filter((part): part is string => Boolean(part));
 	return parts.length
 		? parts.map((part, index) => (index === 0 ? part : part.toLowerCase())).join(', ')
