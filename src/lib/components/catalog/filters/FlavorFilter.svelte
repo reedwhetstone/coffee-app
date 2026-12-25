@@ -65,7 +65,7 @@
 			{#if selectedCount > 0}
 				<button
 					type="button"
-					class="text-xs text-link hover:text-accent"
+					class="text-xs text-ink underline underline-offset-2 hover:no-underline"
 					onclick={() => apply({ groups: [], notes: [] })}
 				>
 					Clear {selectedCount}

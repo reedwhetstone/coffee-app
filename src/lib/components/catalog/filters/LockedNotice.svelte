@@ -20,5 +20,8 @@
 		/>
 	</svg>
 	<span>{lock.reason}</span>
-	{' '}<a href={lock.href} class="font-semibold text-link hover:text-accent">{lock.action}</a>
+	{' '}<a
+		href={lock.href}
+		class="font-semibold text-ink underline underline-offset-2 hover:no-underline">{lock.action}</a
+	>
 </p>
