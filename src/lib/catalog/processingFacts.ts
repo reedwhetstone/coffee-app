@@ -1,6 +1,7 @@
 import { getDecafPresentation, type DecafPresentationInput } from '$lib/catalog/decafPresentation';
 import {
 	formatProcessDisplayValue,
+	isFarmProcessFacetOption,
 	normalizeProcessDisplayValue
 } from '$lib/catalog/processDisplay';
 import { dryingDisplay } from '$lib/catalog/taxonomyDisplay';
@@ -74,6 +75,20 @@ const RANGE =
 	/(up to\s+)?(\d+(?:\.\d+)?)(?:\s*(?:-|–|—|to|or)\s*(\d+(?:\.\d+)?))?[\s-]*(hours?|hrs?|days?)\b/gi;
 const OTHER_STAGE = /\b(?:dry|dried|drying|sun-?dried|sundried|rest\w*|soak\w*|stabili\w*)\b/i;
 const FERMENTING = /ferment|macerat|anaerobic/i;
+/** "Dry" fermentation is fermentation without water, not drying. */
+const WITHOUT_WATER =
+	/\bdry[- ](ferment)|\b(ferment(?:ed|ation)) dry\b|\b(hours) dry(?=\s*(?:[;,.]|$))/gi;
+const JOIN = String.raw`\b(?:and|then|before|after|until|with|followed\s+by|prior\s+to)\b`;
+const SENTENCE_BREAK = String.raw`[;,]|\.(?!\d)`;
+const STAGE_BREAKS = [
+	SENTENCE_BREAK,
+	// "... then dried on raised beds": a joining word that leads into another stage.
+	String.raw`(?=${JOIN}(?:(?!${JOIN}|${SENTENCE_BREAK}).)*?${OTHER_STAGE.source})`,
+	// "... after 36 hours of fermentation", but not "rested 2 days before pulping to start
+	// fermentation", where the earlier time is the fermentation.
+	String.raw`(?=${JOIN}(?:(?!${JOIN}|${SENTENCE_BREAK}|\bto\s+[a-z]).)*?(?:${FERMENTING.source}))`
+];
+const STAGE_BREAK = new RegExp(STAGE_BREAKS.join('|'), 'i');
 
 /**
  * The time in words. The stored hours are one number even when the supplier gave a range, and
@@ -87,8 +102,9 @@ function fermentationTime(
 	if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0) return null;
 	let exact = false;
 	let range: string | null = null;
-	for (const clause of (notes ?? '').split(/[;,]|\.(?!\d)/)) {
-		const fermenting = !OTHER_STAGE.test(clause.replace(/dry[- ]ferment/gi, 'ferment'));
+	// Each time belongs to the stage named beside it, however the sentence is punctuated.
+	for (const clause of (notes ?? '').replace(WITHOUT_WATER, '$1$2$3').split(STAGE_BREAK)) {
+		const fermenting = !OTHER_STAGE.test(clause);
 		for (const [, upTo, low, high, unit] of clause.matchAll(RANGE)) {
 			const scale = unit.toLowerCase().startsWith('d') ? 24 : 1;
 			const words = scale === 24 ? 'days' : 'hours';
@@ -138,9 +154,12 @@ function formatAdded(additives: string[] | null | undefined): string | null {
 
 function readMethod(fields: ProcessingFields): string | null {
 	const base = normalizeProcessDisplayValue(fields.processing_base_method);
-	const listed = getDecafPresentation(fields).isDecaffeinated
-		? null
-		: normalizeProcessDisplayValue(fields.processing);
+	// A decaf coffee still has a farm method. Only a label that itself names decaffeination is
+	// left to the decaf badge.
+	const listed =
+		getDecafPresentation(fields).isDecaffeinated && !isFarmProcessFacetOption(fields.processing)
+			? null
+			: normalizeProcessDisplayValue(fields.processing);
 	const method = base ?? listed;
 	return method && method !== 'Decaf' ? formatProcessDisplayValue(method) : null;
 }

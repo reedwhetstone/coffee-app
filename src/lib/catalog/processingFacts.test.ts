@@ -27,6 +27,34 @@ describe('fermentation time', () => {
 		expect(time(72, 'Fermented for up to 72 hours; dried for 7–12 days.')).toBe('Up to 72 hours');
 	});
 
+	it.each([
+		[48, 'Fermented for 24 to 72 hours then dried on raised beds.', '24 to 72 hours'],
+		[48, 'Fermented for 24 to 72 hours, then dried on raised beds.', '24 to 72 hours'],
+		[48, 'Fermented for 24 to 72 hours and slowly sun-dried for 10 to 12 days.', '24 to 72 hours'],
+		[12, 'Coffee ferments for 12 to 17 hours before being washed and dried.', '12 to 17 hours'],
+		[18, '18 to 24 hours of fermentation followed by roughly 5 days of drying.', '18 to 24 hours'],
+		[48, 'Fermented with yeast for 24 to 72 hours. Dried on raised beds.', '24 to 72 hours'],
+		[48, 'Rested in cherry then fermented for 24 to 72 hours.', '24 to 72 hours'],
+		[48, 'Dried on patios after 24 to 72 hours of fermentation.', '24 to 72 hours'],
+		[24, 'Fermented for up to 24 hours before drying on raised beds.', 'Up to 24 hours'],
+		[24, 'Fermented dry for 24–38 hours, then washed.', '24 to 38 hours'],
+		[16, 'Fermentation for 16–24 hours dry. Washed twice.', '16 to 24 hours']
+	])('gives each time to its own stage: %i, %s', (hours, notes, expected) => {
+		expect(time(hours, notes)).toBe(expected);
+	});
+
+	it('never takes a drying time as the fermentation time', () => {
+		expect(time(480, 'Controlled fermentation and 20 days of drying on raised beds.')).toBe(
+			'About 20 days (480 hours)'
+		);
+		expect(time(240, 'Fermented in tanks then dried for 10 to 12 days.')).toBe(
+			'About 10 days (240 hours)'
+		);
+		expect(time(48, 'Cherries rested 2 days before pulping to start initial fermentation')).toBe(
+			'2 days (48 hours)'
+		);
+	});
+
 	it('says about when the description gives no such time, and ignores other stages', () => {
 		expect(time(36, 'Two underwater stages of 18 hours.')).toBe('About 36 hours');
 		expect(time(120)).toBe('About 5 days (120 hours)');
@@ -97,8 +125,17 @@ describe('processing line', () => {
 		expect(processingLine({})).toBeNull();
 	});
 
+	it('keeps the farm method of a decaf coffee on a public row', () => {
+		for (const decafMethod of [undefined, null, { label: 'Swiss Water' }]) {
+			const coffee = { processing: 'Washed', decaffeinated: true, decafMethod };
+			expect(processingLine(coffee)).toBe('Washed');
+			expect(processingFacts(coffee).method).toBe('Washed');
+		}
+	});
+
 	it('leaves decaffeination to the decaf badge', () => {
-		expect(processingLine({ processing: 'Swiss Water Decaf', decaffeinated: true })).toBeNull();
+		for (const processing of ['Swiss Water Decaf', 'EA Decaf', 'Decaf', 'Unknown'])
+			expect(processingLine({ processing, decaffeinated: true })).toBeNull();
 	});
 });
 
