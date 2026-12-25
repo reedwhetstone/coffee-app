@@ -32,16 +32,29 @@ describe('/catalog/compare load', () => {
 	it('returns the comparison and forwards ids and quantity', async () => {
 		compare.mockResolvedValue({
 			data: {
-				data: { lots: [{ id: 416 }, { id: 8806 }], rows: [], missingIds: [] },
+				data: {
+					lots: [{ id: 416 }, { id: 8806 }],
+					rows: [{ key: 'country' }, { key: 'flavor_notes' }, { key: 'taste_body' }],
+					missingIds: []
+				},
 				meta: { maxLots: 6 }
 			},
 			response: new Response(null, { status: 200 })
 		});
 		const result = (await load(event('ids=416,8806&quantityLbs=5'))) as {
-			state: { status: string; maxLots?: number };
+			state: { status: string; maxLots?: number; comparison?: { rows: { key: string }[] } };
 		};
 		expect(result.state).toMatchObject({ status: 'ready', maxLots: 6 });
-		expect(compare).toHaveBeenCalledWith({ ids: '416,8806', quantityLbs: '5' });
+		// The older model-written tasting rows never reach the page.
+		expect(result.state.comparison?.rows.map((row) => row.key)).toEqual([
+			'country',
+			'flavor_notes'
+		]);
+		expect(compare).toHaveBeenCalledWith({
+			ids: '416,8806',
+			quantityLbs: '5',
+			include: 'flavor'
+		});
 	});
 
 	it('falls back to the pick-two state when fewer than two coffees come back', async () => {

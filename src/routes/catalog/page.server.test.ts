@@ -800,7 +800,91 @@ describe('/catalog page load', () => {
 				)
 			)
 		).rejects.toThrow('Unknown varietyCode');
-		expect(mockCatalogList).toHaveBeenCalledTimes(4);
+		// Once, then once more for each of the five filters whose codes are checked.
+		expect(mockCatalogList).toHaveBeenCalledTimes(6);
+	});
+
+	describe('flavor filters', () => {
+		const LINK =
+			'https://app.test/catalog?country=Kenya&flavor_group=berry&flavor_note=berry&flavor_note=Lemon';
+		type Loaded = {
+			initialCatalogState: { filters: Record<string, unknown> };
+			catalogAccessNotice: { message: string; deniedParams: string[] } | null;
+			catalogSchemaUnavailable: unknown;
+			flavorFiltersUnavailable: boolean;
+			unrecognizedCodeFilters: boolean;
+			pagination: { total: number };
+		};
+		const open = async (role: 'viewer' | 'member', signedIn = true) =>
+			(await load(
+				makeLoadInput(role, signedIn ? ({ access_token: 'cookie' } as Session) : null, LINK)
+			)) as unknown as Loaded;
+		const ok = { data: { data: [], pagination: { total: 85 } } };
+
+		it('passes a group and a note with the same code apart for members', async () => {
+			mockCatalogList.mockResolvedValue(ok);
+			const loaded = await open('member');
+			expect(loaded.initialCatalogState.filters).toEqual({
+				country: ['Kenya'],
+				flavor_group: ['berry'],
+				flavor_note: ['berry', 'lemon']
+			});
+			expect(mockCatalogList).toHaveBeenLastCalledWith(
+				expect.objectContaining({ flavorGroup: ['berry'], flavorNote: ['berry', 'lemon'] })
+			);
+		});
+
+		it.each([
+			['a visitor', false, 'Filtering by flavor requires a member account.'],
+			['a free account', true, 'Filtering by flavor is available to members.']
+		])('drops them for %s and says why', async (_who, signedIn, message) => {
+			mockCatalogList.mockResolvedValue(ok);
+			const loaded = await open('viewer', signedIn);
+			expect(loaded.initialCatalogState.filters).toEqual({ country: ['Kenya'] });
+			expect(loaded.catalogAccessNotice).toMatchObject({
+				message,
+				deniedParams: ['flavor_note', 'flavor_group']
+			});
+			for (const param of ['flavorNote', 'flavorGroup']) {
+				expect(mockCatalogList.mock.lastCall?.[0]).not.toHaveProperty(param);
+			}
+		});
+
+		it('shows the catalog without them while Parchment has no flavor notes', async () => {
+			mockCatalogList
+				.mockResolvedValueOnce({
+					data: undefined,
+					error: {
+						error: { code: 'schema_unavailable', message: 'Flavor notes are not available yet.' }
+					}
+				})
+				.mockResolvedValue(ok);
+			const loaded = await open('member');
+			expect(loaded.flavorFiltersUnavailable).toBe(true);
+			expect(loaded.catalogSchemaUnavailable).toBeNull();
+			expect(loaded.initialCatalogState.filters).toEqual({ country: ['Kenya'] });
+			expect(loaded.pagination.total).toBe(85);
+		});
+
+		it('drops only the flavor Parchment does not recognize', async () => {
+			mockCatalogList
+				.mockResolvedValueOnce({
+					data: undefined,
+					error: {
+						error: {
+							code: 'invalid_query',
+							message: 'Unknown flavorNote "lemon": use a code from /v1/catalog/flavor-notes'
+						}
+					}
+				})
+				.mockResolvedValue(ok);
+			const loaded = await open('member');
+			expect(loaded.unrecognizedCodeFilters).toBe(true);
+			expect(loaded.initialCatalogState.filters).toMatchObject({
+				flavor_group: ['berry'],
+				flavor_note: ['berry']
+			});
+		});
 	});
 
 	it('lists out-of-stock coffees too when the link asks for them', async () => {

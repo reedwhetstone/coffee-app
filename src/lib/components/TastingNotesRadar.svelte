@@ -2,17 +2,19 @@
 	import { onMount } from 'svelte';
 	import type { TastingNotes, RadarDataPoint } from '$lib/types/coffee.types';
 
+	/**
+	 * Five scores as circles. `userTastingNotes` are the viewer's own cupping scores;
+	 * `tastingNotes` are the estimates in published Market Briefs and saved Cherry canvases.
+	 */
 	let {
 		tastingNotes = null,
 		userTastingNotes = null,
-		showOverlay = false,
 		size = 120,
 		responsive = false,
 		lazy = true
 	} = $props<{
 		tastingNotes?: TastingNotes | null;
 		userTastingNotes?: TastingNotes | null;
-		showOverlay?: boolean;
 		size?: number;
 		responsive?: boolean;
 		lazy?: boolean;
@@ -24,13 +26,14 @@
 	let isVisible = $state(false);
 	let containerElement: HTMLElement;
 
-	let radius = $derived(size / 2 - 10); // Leave margin for labels
+	// The labels sit outside the circle, inside the chart's own box.
+	let radius = $derived(size / 2 - (size >= 200 ? 26 : 10));
 	let center = $derived(size / 2);
 	const levels = 5; // 1-5 scale
 
 	// Transform tasting notes to radar data
-	let radarData = $derived(tastingNotes ? transformToRadarData(tastingNotes) : []);
-	let userRadarData = $derived(userTastingNotes ? transformToRadarData(userTastingNotes) : []);
+	let notes = $derived(userTastingNotes ?? tastingNotes);
+	let radarData = $derived(notes ? transformToRadarData(notes) : []);
 
 	function transformToRadarData(notes: TastingNotes): RadarDataPoint[] {
 		const axes = ['Body', 'Flavor', 'Acidity', 'Sweetness', 'Aroma'];
@@ -96,7 +99,7 @@
 				.attr('opacity', 0.2);
 
 			// Add axis labels
-			const labelDistance = radius + 8;
+			const labelDistance = radius + (size >= 200 ? 14 : 8);
 			const labelX = center + labelDistance * Math.cos(angle);
 			const labelY = center + labelDistance * Math.sin(angle);
 
@@ -111,120 +114,24 @@
 				.text(d.axis);
 		});
 
-		// Helper function to draw circles for a dataset
-		function drawCircles(data: RadarDataPoint[], isUser: boolean = false) {
-			data.forEach((d, i) => {
-				if (d.value > 0) {
-					const angle = angleSlice * i - Math.PI / 2;
-
-					// Circle radius based on score (diameter = score, so radius = score/2)
-					// Scale to fit within the radar chart sections
-					const circleRadius = (d.value / 2) * (radius / 5); // Each unit fills 1/5 of the radius
-
-					// Position circle center so it's tangent at the center axis
-					// Circle extends outward from center by its radius
-					const centerX = center + circleRadius * Math.cos(angle);
-					const centerY = center + circleRadius * Math.sin(angle);
-
-					const circle = g
-						.append('circle')
-						.attr('cx', centerX)
-						.attr('cy', centerY)
-						.attr('r', circleRadius)
-						.style('cursor', 'pointer');
-
-					if (isUser) {
-						// User data styling: lighter fill, dashed stroke
-						circle
-							.attr('fill', d.color)
-							.attr('fill-opacity', 0.5)
-							.attr('stroke', d.color)
-							.attr('stroke-width', 1)
-							.attr('stroke-opacity', 1);
-					} else {
-						// AI data styling: Single color orange dotted, no fill
-						if (showOverlay && userRadarData.length > 0) {
-							circle
-
-								.attr('fill-opacity', 0)
-								.attr('stroke', '#f9a57b')
-								.attr('stroke-width', 1)
-								.attr('stroke-opacity', 0.3)
-								.attr('stroke-dasharray', '3,6');
-						} else {
-							// Original AI styling when no overlay
-							circle
-								.attr('fill', d.color)
-								.attr('fill-opacity', 0.5)
-								.attr('stroke', d.color)
-								.attr('stroke-width', 1)
-								.attr('stroke-opacity', 1);
-						}
-					}
-
-					circle
-						.append('title')
-						.text(`${isUser ? 'User' : 'AI'} ${d.axis}: ${d.tag} (${d.value}/5)`);
-				}
-			});
-		}
-
-		// Draw AI circles first (underneath)
-		drawCircles(radarData, false);
-
-		// Draw user circles on top if overlay is enabled and user data exists
-		if (showOverlay && userRadarData.length > 0) {
-			drawCircles(userRadarData, true);
-		}
-
-		// Add legend if showing overlay
-		if (showOverlay && userRadarData.length > 0) {
-			const legend = g
-				.append('g')
-				.attr('class', 'legend')
-				.attr('transform', `translate(${size - 60}, 10)`);
-
-			// AI legend item - orange dotted line with no fill
-			legend
-				.append('circle')
-				.attr('cx', 8)
-				.attr('cy', 0)
-				.attr('r', 6)
-				.attr('fill-opacity', 0)
-				.attr('stroke', '#f9a57b')
-				.attr('stroke-width', 1)
-				.attr('stroke-opacity', 0.3)
-				.attr('stroke-dasharray', '3,6');
-
-			legend
-				.append('text')
-				.attr('x', 20)
-				.attr('y', 4)
-				.text('Supplier')
-				.attr('font-size', '8px')
-				.attr('fill', '#6b7280')
-				.attr('font-weight', '500');
-
-			// User legend item - solid fill with stroke
-			legend
-				.append('circle')
-				.attr('cx', 8)
-				.attr('cy', 15)
-				.attr('r', 6)
-				.attr('fill', '#6b7280')
+		const owner = userTastingNotes ? 'Your' : 'AI';
+		radarData.forEach((d, i) => {
+			if (d.value <= 0) return;
+			const angle = angleSlice * i - Math.PI / 2;
+			// The circle's diameter is the score, and it touches the center of the chart.
+			const circleRadius = (d.value / 2) * (radius / levels);
+			g.append('circle')
+				.attr('cx', center + circleRadius * Math.cos(angle))
+				.attr('cy', center + circleRadius * Math.sin(angle))
+				.attr('r', circleRadius)
+				.attr('fill', d.color)
 				.attr('fill-opacity', 0.5)
-				.attr('stroke', '#6b7280')
-				.attr('stroke-width', 1);
-
-			legend
-				.append('text')
-				.attr('x', 20)
-				.attr('y', 19)
-				.text('User')
-				.attr('font-size', '8px')
-				.attr('fill', '#6b7280')
-				.attr('font-weight', '500');
-		}
+				.attr('stroke', d.color)
+				.attr('stroke-width', 1)
+				.attr('data-axis', d.axis)
+				.append('title')
+				.text(`${owner} ${d.axis.toLowerCase()}: ${d.tag ? `${d.tag} ` : ''}(${d.value}/5)`);
+		});
 	}
 
 	onMount(() => {
@@ -258,7 +165,7 @@
 	});
 
 	$effect(() => {
-		if (mounted && d3Loaded && isVisible && (radarData.length > 0 || userRadarData.length > 0)) {
+		if (mounted && d3Loaded && isVisible && radarData.length > 0) {
 			drawChart();
 		}
 	});
@@ -275,12 +182,14 @@
 		>
 			<div class="h-4 w-4 animate-pulse rounded-full bg-accent/20"></div>
 		</div>
-	{:else if (tastingNotes && radarData.length > 0) || (userTastingNotes && userRadarData.length > 0)}
+	{:else if radarData.length > 0}
 		<svg
 			bind:this={svgElement}
 			width={responsive ? '100%' : size}
 			height={responsive ? '100%' : size}
 			viewBox="0 0 {size} {size}"
+			role="img"
+			aria-label={radarData.map((d) => `${d.axis} ${d.value} of 5`).join(', ')}
 			class="overflow-visible {responsive ? 'aspect-square' : ''}"
 		></svg>
 	{:else}

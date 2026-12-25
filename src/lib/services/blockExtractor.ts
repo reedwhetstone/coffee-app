@@ -5,7 +5,6 @@ import type {
 	RoastChartBlock,
 	RoastProfilesBlock,
 	RoastProfileRow,
-	TastingRadarBlock,
 	ActionCardBlock,
 	ActionType,
 	ErrorBlock,
@@ -16,7 +15,6 @@ import type {
 	DataTableBlock
 } from '$lib/types/genui';
 import { sanitizeTree } from '$lib/genui/catalog';
-import type { TastingNotes, TastingNote } from '$lib/types/coffee.types';
 import type { UIMessage } from 'ai';
 
 export interface BlockExtractorOptions {
@@ -212,24 +210,6 @@ export function extractBlockFromPart(part: any, options?: BlockExtractorOptions)
 			data: rows,
 			summary: output.summary
 		} satisfies RoastProfilesBlock;
-	}
-
-	if (toolName === 'bean_tasting_notes' && 'radar_data' in output && output.radar_data) {
-		const radar = output.radar_data;
-		const beanInfo = output.bean_info || {};
-		const notes = radarDataToTastingNotes(radar);
-		if (notes) {
-			return {
-				type: 'tasting-radar',
-				version: 1,
-				data: {
-					beanName: beanInfo.name || 'Unknown',
-					beanId: beanInfo.id || 0,
-					notes,
-					source: (output.filter_applied as 'user' | 'supplier' | 'both') || 'supplier'
-				}
-			} satisfies TastingRadarBlock;
-		}
 	}
 
 	// Write tools return action_card payloads
@@ -932,38 +912,5 @@ function buildMarketSignalsBlock(signals: Array<Record<string, unknown>>): DataT
 			],
 			rows
 		}
-	};
-}
-
-/**
- * Converts the flat radar_data from bean_tasting_notes tool
- * into the TastingNotes shape expected by TastingNotesRadar.
- */
-function radarDataToTastingNotes(radar: Record<string, number>): TastingNotes | null {
-	if (
-		!radar.body &&
-		!radar.flavor &&
-		!radar.acidity &&
-		!radar.sweetness &&
-		!radar.fragrance_aroma
-	) {
-		return null;
-	}
-
-	function toNote(score: number, axis: string): TastingNote {
-		const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6'];
-		return {
-			tag: axis,
-			color: colors[Math.min(Math.max(Math.round(score) - 1, 0), 4)],
-			score
-		};
-	}
-
-	return {
-		body: toNote(radar.body || 0, 'Body'),
-		flavor: toNote(radar.flavor || 0, 'Flavor'),
-		acidity: toNote(radar.acidity || 0, 'Acidity'),
-		sweetness: toNote(radar.sweetness || 0, 'Sweetness'),
-		fragrance_aroma: toNote(radar.fragrance_aroma || 0, 'Aroma')
 	};
 }

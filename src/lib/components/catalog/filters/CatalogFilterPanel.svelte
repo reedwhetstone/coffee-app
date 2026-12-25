@@ -38,6 +38,7 @@
 	import LockedNotice from './LockedNotice.svelte';
 	import RangeFields from './RangeFields.svelte';
 	import DecafFilter from './DecafFilter.svelte';
+	import FlavorFilter from './FlavorFilter.svelte';
 	import GrowerFilter from './GrowerFilter.svelte';
 
 	interface Props {
@@ -107,6 +108,8 @@
 		$filterStore.wholesaleOnly ? 'wholesale' : $filterStore.showWholesale ? 'all' : 'hobbyist'
 	);
 	let wholesaleOnlyLock = $derived(catalogFilterLock(access, 'wholesaleOnly'));
+
+	let flavorLock = $derived(catalogFilterLock(access, 'flavor'));
 
 	// ── Certification and farm or producer ────────────────────────────────────
 	let certificationLock = $derived(catalogFilterLock(access, 'certification'));
@@ -308,6 +311,7 @@
 				});
 			return {
 				origin: true,
+				flavor: has('flavor_note', 'flavor_group'),
 				process: catalogFilterLock(access, 'process') === null,
 				certification: has('certification'),
 				grower: has('grower'),
@@ -422,6 +426,17 @@
 						<div class="mt-2"><LockedNotice lock={wholesaleOnlyLock} compact /></div>
 					{/if}
 				</fieldset>
+			</div>
+		</details>
+
+		<details bind:open={sections.flavor} class={sectionClass} data-catalog-flavor>
+			<summary class={summaryClass}>Flavor</summary>
+			<div class="mt-4">
+				{#if flavorLock}
+					<LockedNotice lock={flavorLock} />
+				{:else}
+					<FlavorFilter />
+				{/if}
 			</div>
 		</details>
 

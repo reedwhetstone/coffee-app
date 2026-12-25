@@ -50,6 +50,8 @@ export interface CatalogSearchState {
 	dryingMethodCodes?: string[];
 	varietyCodes?: string[];
 	speciesCodes?: string[];
+	flavorNotes?: string[];
+	flavorGroups?: string[];
 	gradeCodes?: string[];
 	peaberry?: boolean;
 	labAnalyzed?: boolean;
@@ -111,6 +113,16 @@ export const TAXONOMY_CODE_FILTER_KEYS = [
 	'drying_method_code'
 ] as const;
 /**
+ * Fixed flavor notes and their groups (ADR-021). Two filters because a group and
+ * a note can share a code; a coffee matches when it has any selection of either.
+ */
+export const FLAVOR_FILTER_KEYS = ['flavor_note', 'flavor_group'] as const;
+/** Filters whose codes Parchment checks against a list and rejects when unknown. */
+export const LISTED_CODE_FILTER_KEYS = [
+	...TAXONOMY_CODE_FILTER_KEYS,
+	...FLAVOR_FILTER_KEYS
+] as const;
+/**
  * Green coffee grading filters (ADR-016): grade designations, the peaberry and
  * lab-analyzed facts, screen size, moisture, and the cup score's protocol.
  */
@@ -157,7 +169,7 @@ const MULTI_VALUE_FILTER_KEYS = new Set([
 	'country',
 	'region',
 	'source',
-	...TAXONOMY_CODE_FILTER_KEYS,
+	...LISTED_CODE_FILTER_KEYS,
 	'grade_code',
 	'certification'
 ]);
@@ -195,6 +207,8 @@ const FILTER_SERIALIZATION_ORDER = [
 	'drying_method_code',
 	'variety_code',
 	'species_code',
+	'flavor_group',
+	'flavor_note',
 	'grade_code',
 	'peaberry',
 	'lab_analyzed',
@@ -298,6 +312,16 @@ export function parseCatalogUrlState(url: URL, routeId = '/catalog'): CatalogUrl
 		if (values.length > 0) {
 			filters[key] = values;
 		}
+	}
+
+	// Flavor codes are lower case, and a link typed by hand may join them with commas.
+	for (const key of FLAVOR_FILTER_KEYS) {
+		const typed = filters[key];
+		if (!Array.isArray(typed)) continue;
+		const codes = typed.flatMap((value) => value.split(',')).map((code) => code.trim());
+		const selected = [...new Set(codes.filter(Boolean).map((code) => code.toLowerCase()))];
+		if (selected.length > 0) filters[key] = selected;
+		else delete filters[key];
 	}
 
 	const scoreValueMin = parseOptionalNumber(url.searchParams.get('score_value_min'));
@@ -674,6 +698,8 @@ export function catalogUrlStateToSearchState(state: CatalogUrlState): CatalogSea
 		dryingMethodCodes: readArrayValue(state.filters.drying_method_code),
 		varietyCodes: readArrayValue(state.filters.variety_code),
 		speciesCodes: readArrayValue(state.filters.species_code),
+		flavorNotes: readArrayValue(state.filters.flavor_note),
+		flavorGroups: readArrayValue(state.filters.flavor_group),
 		gradeCodes: readArrayValue(state.filters.grade_code),
 		peaberry: state.filters.peaberry === true ? true : undefined,
 		labAnalyzed: state.filters.lab_analyzed === true ? true : undefined,

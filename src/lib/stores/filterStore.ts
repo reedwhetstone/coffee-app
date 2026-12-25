@@ -8,6 +8,7 @@ import {
 } from '$lib/catalog/urlState';
 import { preserveCatalogExperienceParams } from '$lib/catalog/mapState';
 import { catalogSortAfterFilterChange } from '$lib/catalog/filterModel';
+import type { FlavorFacetGroup } from '$lib/catalog/flavorNotes';
 import type {
 	CatalogFacetCount,
 	CatalogFilterOptions,
@@ -58,6 +59,8 @@ const UPSTREAM_NOTICE_TO_APP_FILTER_KEY: Readonly<Record<string, string>> = {
 	varietyCode: 'variety_code',
 	speciesCode: 'species_code',
 	dryingMethodCode: 'drying_method_code',
+	flavorNote: 'flavor_note',
+	flavorGroup: 'flavor_group',
 	gradeCode: 'grade_code',
 	labAnalyzed: 'lab_analyzed',
 	screenMin: 'screen_size',
@@ -121,6 +124,8 @@ type FilterState = {
 	vocabulary: CatalogFilterVocabulary | null;
 	/** Catalog only: grade designations, for callers who may filter on them. */
 	grades: CatalogGradeEntry[] | null;
+	/** Catalog only: flavor groups, notes and counts, for callers who may filter on them. */
+	flavorGroups: FlavorFacetGroup[] | null;
 	/** Catalog only: coffees with no standardized variety under the other active filters. */
 	unstandardizedVarietyCount: number | null;
 	/** Catalog only: whether the option lists are being read, are current, or could not be read. */
@@ -183,6 +188,7 @@ const initialState: FilterState = {
 	facetCounts: {},
 	vocabulary: null,
 	grades: null,
+	flavorGroups: null,
 	unstandardizedVarietyCount: null,
 	optionsStatus: 'loading',
 	originalData: [],
@@ -458,6 +464,7 @@ function createFilterStore() {
 				facetCounts: options.facets ?? {},
 				vocabulary: options.vocabulary ?? null,
 				grades: options.grades ?? null,
+				flavorGroups: options.flavorGroups ?? null,
 				unstandardizedVarietyCount: options.unstandardizedVarietyCount ?? null,
 				optionsStatus: 'ready'
 			}));

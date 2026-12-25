@@ -540,3 +540,20 @@ describe('blockExtractor present_ui validation errors', () => {
 		).toBeNull();
 	});
 });
+
+describe('Cherry tasting answers', () => {
+	it('no longer draws a chart from model-written scores', () => {
+		expect(
+			extractBlockFromPart({
+				type: 'tool-bean_tasting_notes',
+				toolName: 'bean_tasting_notes',
+				state: 'output-available',
+				output: {
+					bean_info: { id: 7, name: 'Kenya' },
+					filter_applied: 'both',
+					radar_data: { body: 3, flavor: 4, acidity: 5, sweetness: 2, fragrance_aroma: 4 }
+				}
+			})
+		).toBeNull();
+	});
+});

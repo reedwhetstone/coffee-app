@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { comparisonRowLabel, comparisonText } from '$lib/catalog/compareDisplay';
+	import { NO_FLAVOR_NOTES, comparisonRowLabel, comparisonText } from '$lib/catalog/compareDisplay';
 	import { formatSourceName } from '$lib/utils/formatters';
 	import type { CatalogComparison, ComparisonLot, ComparisonRow } from '$lib/catalog/compareTypes';
 	import { getDecafPresentation } from '$lib/catalog/decafPresentation';
@@ -29,11 +29,11 @@
 	const DERIVED_UNAVAILABLE: Record<string, string> = {
 		vs_origin_median: 'Benchmark unavailable',
 		disclosure: 'Not read yet',
+		flavor_notes: NO_FLAVOR_NOTES,
 		purveyor_score: 'Not scored'
 	};
 
 	function unavailableLabel(key: string): string {
-		if (key.startsWith('taste_')) return 'Not rated';
 		return DERIVED_UNAVAILABLE[key] ?? 'Not stated';
 	}
 
@@ -248,7 +248,8 @@
 	<p class="text-xs text-muted">
 		Prices are per pound at the tier that applies to the selected quantity. Purveyor Score measures
 		how complete a listing is, not cup quality. "Not stated" means the supplier does not list it;
-		"Benchmark unavailable" means there is no origin median to compare against. "Not read yet", "Not
-		rated", and "Not scored" mean Purveyors does not have that value for the listing yet.
+		"Benchmark unavailable" means there is no origin median to compare against. "No flavor notes"
+		means the listing names no flavor, or Purveyors has not read it yet. "Not read yet" and "Not
+		scored" mean Purveyors does not have that value for the listing yet.
 	</p>
 </div>

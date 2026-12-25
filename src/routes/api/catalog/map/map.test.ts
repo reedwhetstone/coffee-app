@@ -133,7 +133,7 @@ describe('/api/catalog/map route', () => {
 	it.each([
 		['viewer', false],
 		['member', true]
-	])('sends certification and farm filters for a %s: %s', async (role, sends) => {
+	])('sends certification, farm and flavor filters for a %s: %s', async (role, sends) => {
 		mockResolvePrincipal.mockResolvedValue({
 			isAuthenticated: true,
 			authKind: 'session',
@@ -141,14 +141,16 @@ describe('/api/catalog/map route', () => {
 		});
 		await GET(
 			makeEvent(
-				'https://app.test/api/catalog/map?certification=Organic&grower=Finca%20A&grower_match=exact&grower_country=Colombia&country=Kenya'
+				'https://app.test/api/catalog/map?certification=Organic&grower=Finca%20A&grower_match=exact&grower_country=Colombia&flavor_group=berry&flavor_note=berry&country=Kenya'
 			)
 		);
 		const filters = {
 			certification: 'Organic',
 			grower: 'Finca A',
 			growerMatch: 'exact',
-			growerCountry: 'Colombia'
+			growerCountry: 'Colombia',
+			flavorGroup: 'berry',
+			flavorNote: 'berry'
 		};
 		expect(mockCatalogMap).toHaveBeenCalledWith({ country: 'Kenya', ...(sends ? filters : {}) });
 	});

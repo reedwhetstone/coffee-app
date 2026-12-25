@@ -2,7 +2,6 @@
 	import type { CoffeeCatalog } from '$lib/types/component.types';
 	import type { CoffeeCardsBlock } from '$lib/types/genui';
 	import CoffeeCard from '$lib/components/CoffeeCard.svelte';
-	import { parseTastingNotes } from '$lib/utils/parseTastingNotes';
 
 	let { block } = $props<{ block: CoffeeCardsBlock }>();
 
@@ -33,7 +32,6 @@
 				)}
 				<CoffeeCard
 					{coffee}
-					{parseTastingNotes}
 					compact={true}
 					showCatalogLink={true}
 					highlighted={meta?.highlight || coffee.id === selectedId}

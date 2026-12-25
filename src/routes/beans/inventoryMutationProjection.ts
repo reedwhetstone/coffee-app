@@ -16,19 +16,10 @@ export function mergeInventoryMutationProjection(
 		throw new Error('Inventory mutation returned a different resource');
 	}
 
-	const merged = {
-		...current,
-		...mutation
-	} as InventoryWithCatalog & { ai_tasting_notes?: unknown };
+	const merged: InventoryWithCatalog = { ...current, ...mutation };
 
 	merged.coffee_catalog = current.coffee_catalog ?? mutation.coffee_catalog;
 	merged.roast_profiles = current.roast_profiles ?? mutation.roast_profiles;
-
-	const currentNotes = (current as InventoryWithCatalog & { ai_tasting_notes?: unknown })
-		.ai_tasting_notes;
-	if (currentNotes !== undefined) {
-		merged.ai_tasting_notes = currentNotes;
-	}
 
 	return merged;
 }

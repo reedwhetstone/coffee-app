@@ -5,6 +5,7 @@ import type {
 	CatalogFilterVocabulary,
 	CatalogGradeEntry
 } from '$lib/catalog/filterOptions';
+import { flavorNoteOptionLabel, type FlavorFacetGroup } from '$lib/catalog/flavorNotes';
 import { countedOptions } from '$lib/catalog/filterOptionsView';
 import { formatProcessDisplayValue } from '$lib/catalog/processDisplay';
 import { formatSourceName } from '$lib/utils/formatters';
@@ -45,6 +46,7 @@ export function catalogFilterLock(
 	control:
 		| 'price'
 		| 'process'
+		| 'flavor'
 		| 'decaf'
 		| 'variety'
 		| 'freshness'
@@ -68,6 +70,10 @@ export function catalogFilterLock(
 						reason: 'Members filter by method, fermentation, drying and added ingredients.',
 						...MEMBER_LOCK
 					};
+		case 'flavor':
+			return access.canUseProcessFacets
+				? null
+				: { reason: 'Members filter by the flavors a supplier names.', ...MEMBER_LOCK };
 		case 'decaf':
 			return access.canUseDecafFilter
 				? null
@@ -445,7 +451,8 @@ const CONFIDENCE_LABELS: Record<string, string> = {
 export function describeActiveCatalogFilters(
 	snapshot: CatalogFilterSnapshot,
 	vocabulary: CatalogFilterVocabulary | null = null,
-	grades: readonly CatalogGradeEntry[] | null = null
+	grades: readonly CatalogGradeEntry[] | null = null,
+	flavorGroups: readonly FlavorFacetGroup[] | null = null
 ): ActiveCatalogFilter[] {
 	const { filters } = snapshot;
 	const chips: ActiveCatalogFilter[] = [];
@@ -484,6 +491,30 @@ export function describeActiveCatalogFilters(
 			});
 		}
 	}
+
+	// A group and a note can share a name, so the chip says which one it is.
+	const flavorChips = (key: string, name: string, label: (code: string) => string | undefined) => {
+		const codes = filters[key];
+		if (!Array.isArray(codes)) return;
+		for (const code of new Set(codes)) {
+			chips.push({
+				id: `${key}:${code}`,
+				label: `${name}: ${label(code) ?? formatProcessDisplayValue(code)}`,
+				remove: { kind: 'filter', key, value: codes.filter((entry) => entry !== code) },
+				inPanel: true
+			});
+		}
+	};
+	flavorChips(
+		'flavor_group',
+		'Flavor group',
+		(code) => flavorGroups?.find((group) => group.code === code)?.label
+	);
+	flavorChips('flavor_note', 'Flavor', (code) => {
+		const group = flavorGroups?.find((entry) => entry.notes.some((note) => note.code === code));
+		const note = group?.notes.find((entry) => entry.code === code);
+		return group && note ? flavorNoteOptionLabel(note, group) : undefined;
+	});
 
 	const grower = readGrowerSelection(filters.grower);
 	if (grower) {

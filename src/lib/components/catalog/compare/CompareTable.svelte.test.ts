@@ -139,10 +139,10 @@ describe('CompareTable', () => {
 						bestLotIds: []
 					},
 					{
-						key: 'taste_body',
+						key: 'flavor_notes',
 						group: 'Taste',
-						label: 'Body',
-						values: [null, 'Syrupy (4/5)', null],
+						label: 'Flavor notes',
+						values: [null, 'Lemon, Caramel', null],
 						relation: 'partial',
 						bestLotIds: []
 					},
@@ -165,7 +165,8 @@ describe('CompareTable', () => {
 		expect(
 			cells('Processing listed').getByText('Fermentation time or added ingredients')
 		).toBeInTheDocument();
-		expect(cells('Body').getAllByText('Not rated')).toHaveLength(2);
+		expect(cells('Flavor notes').getAllByText('No flavor notes')).toHaveLength(2);
+		expect(cells('Flavor notes').getByText('Lemon, Caramel')).toBeInTheDocument();
 		expect(
 			cells('Purveyor Score (listing completeness)').getByText('Not scored')
 		).toBeInTheDocument();
@@ -244,10 +245,10 @@ describe('CompareTable', () => {
 				...comparison,
 				rows: [
 					{
-						key: 'taste_body',
+						key: 'flavor_notes',
 						group: 'Taste',
-						label: 'Body',
-						values: ['Syrupy (4/5)', null, null],
+						label: 'Flavor notes',
+						values: ['Lemon', null, null],
 						relation: 'partial',
 						bestLotIds: []
 					},

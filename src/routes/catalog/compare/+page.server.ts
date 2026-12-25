@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { createParchmentServerClient } from '$lib/server/parchmentClient';
+import { COMPARE_FLAVOR_QUERY, withoutTastingScores } from '$lib/catalog/compareDisplay';
 import type { CompareLoadState } from '$lib/catalog/compareTypes';
 
 const QUANTITY_OPTIONS = [1, 5, 10, 25, 50, 100];
@@ -25,7 +26,8 @@ export const load: PageServerLoad = async (event) => {
 			const client = await createParchmentServerClient(event, { mode: 'session' });
 			const { data, error, response } = await client.catalog.compare({
 				ids: ids.join(','),
-				quantityLbs: String(quantityLbs)
+				quantityLbs: String(quantityLbs),
+				...COMPARE_FLAVOR_QUERY
 			});
 			// An upstream failure outside the documented error shape has no message.
 			const message = error?.error?.message ?? 'Comparison is unavailable right now.';
@@ -34,7 +36,11 @@ export const load: PageServerLoad = async (event) => {
 				// visible coffees is not a comparison.
 				state =
 					data.data.lots.length >= 2
-						? { status: 'ready', comparison: data.data, maxLots: data.meta.maxLots }
+						? {
+								status: 'ready',
+								comparison: withoutTastingScores(data.data),
+								maxLots: data.meta.maxLots
+							}
 						: { status: 'empty', unavailable: data.data.missingIds.length };
 			} else if (response.status === 401) {
 				state = { status: 'sign_in' };

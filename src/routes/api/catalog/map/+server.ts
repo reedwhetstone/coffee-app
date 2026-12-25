@@ -16,8 +16,8 @@ import { applyBffCatalogCacheHeaders, applyBffCatalogNoStore } from '$lib/server
  * The browser never receives a Parchment credential and never calls the public
  * API directly. Anonymous website requests use the server-held public-demo key;
  * signed-in requests forward the canonical httpOnly session credential. The
- * response is relayed without local aggregation. The certification and grower
- * filters are removed for callers who may not use them, because Parchment
+ * response is relayed without local aggregation. The certification, grower and
+ * flavor filters are removed for callers who may not use them, because Parchment
  * refuses the whole request otherwise.
  */
 export const GET: RequestHandler = async (event) => {

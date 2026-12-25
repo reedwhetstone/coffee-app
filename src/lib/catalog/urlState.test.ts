@@ -488,3 +488,28 @@ describe('certification and farm or producer', () => {
 		expect(roundTrip('grower_country=Peru&grower_match=exact').filters).toEqual({});
 	});
 });
+
+describe('flavor', () => {
+	const read = (search: string) =>
+		parseCatalogUrlState(new URL(`https://app.test/catalog?${search}`));
+
+	it('keeps a group and a note with the same code apart through a shared link', () => {
+		const search = 'flavor_group=berry&flavor_note=berry&flavor_note=milk_chocolate';
+		const state = read(search);
+		expect(state.filters).toEqual({
+			flavor_group: ['berry'],
+			flavor_note: ['berry', 'milk_chocolate']
+		});
+		expect(buildCatalogShareParams(state).toString()).toBe(search);
+		expect(catalogUrlStateToSearchState(state)).toMatchObject({
+			flavorGroups: ['berry'],
+			flavorNotes: ['berry', 'milk_chocolate']
+		});
+	});
+
+	it('reads a link typed by hand', () => {
+		expect(read('flavor_note=Lemon,%20LIME,lemon&flavor_group=,').filters).toEqual({
+			flavor_note: ['lemon', 'lime']
+		});
+	});
+});

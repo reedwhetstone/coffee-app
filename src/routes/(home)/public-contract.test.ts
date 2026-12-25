@@ -22,7 +22,7 @@ type SdkCatalogItem = components['schemas']['CatalogItem'];
 type HomepageCatalogPreviewItem = SdkCatalogItem &
 	Pick<
 		Partial<CoffeeCatalog>,
-		'price_tiers' | 'ai_tasting_notes' | 'ai_description' | 'link' | 'wholesale'
+		'price_tiers' | 'flavor_notes' | 'ai_description' | 'link' | 'wholesale'
 	>;
 
 const catalogRows = [
@@ -40,7 +40,9 @@ const catalogRows = [
 		cost_lb: 8.25,
 		price_per_lb: 8.25,
 		price_tiers: [{ min_lbs: 1, price: 8.25 }],
-		ai_tasting_notes: { flavor: { tag: 'stone fruit' } },
+		flavor_notes: [
+			{ code: 'stone_fruit', label: 'Stone fruit', group: { code: 'fruit', label: 'Other fruit' } }
+		],
 		ai_description: 'Layered stone fruit and floral sweetness.',
 		link: 'https://supplier.example/coffee/pink-bourbon',
 		wholesale: false,
@@ -234,7 +236,13 @@ describe('homepage public contract', () => {
 			cultivar_detail: 'Pink Bourbon',
 			grade: 'Excelso',
 			price_tiers: [{ min_lbs: 1, price: 8.25 }],
-			ai_tasting_notes: { flavor: { tag: 'stone fruit' } },
+			flavor_notes: [
+				{
+					code: 'stone_fruit',
+					label: 'Stone fruit',
+					group: { code: 'fruit', label: 'Other fruit' }
+				}
+			],
 			ai_description: 'Layered stone fruit and floral sweetness.',
 			link: 'https://supplier.example/coffee/pink-bourbon',
 			wholesale: false,

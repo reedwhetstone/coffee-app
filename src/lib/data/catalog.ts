@@ -6,6 +6,7 @@
  */
 
 import type { CatalogItem as SdkCatalogItem } from '@purveyors/sdk';
+import type { FlavorNote, FlavorPassage } from '$lib/catalog/flavorNotes';
 import type { Json } from '$lib/types/json.types';
 
 type NormalizedCatalogFields = {
@@ -21,6 +22,10 @@ type NormalizedCatalogFields = {
 	coffee_user?: string | null;
 	processing_evidence?: Json;
 	processing_evidence_schema_version?: string | number | null;
+	/** ADR-021. Empty: the listing names no flavor. Null: not read yet. Absent: not available. */
+	flavor_notes?: FlavorNote[] | null;
+	/** The supplier's sentences behind the notes, for members, on full rows. */
+	flavor_passages?: FlavorPassage[];
 };
 
 export type CatalogItem = Omit<SdkCatalogItem, keyof NormalizedCatalogFields> &

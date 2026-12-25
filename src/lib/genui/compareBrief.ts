@@ -1,7 +1,7 @@
 import { sanitizeTree } from './catalog';
 import type { UINode } from './catalog';
 import type { CatalogComparison, ComparisonRow } from '$lib/catalog/compareTypes';
-import { comparisonRowLabel, comparisonText } from '$lib/catalog/compareDisplay';
+import { NO_FLAVOR_NOTES, comparisonRowLabel, comparisonText } from '$lib/catalog/compareDisplay';
 import { formatSourceName } from '$lib/utils/formatters';
 import type { UITreeBlock } from '$lib/types/genui';
 
@@ -20,7 +20,9 @@ export interface CompareBriefOptions {
 }
 
 function formatValue(row: ComparisonRow, value: string | number | boolean | null, unit: string) {
-	if (value === null || value === undefined) return EMPTY;
+	if (value === null || value === undefined) {
+		return row.key === 'flavor_notes' ? NO_FLAVOR_NOTES : EMPTY;
+	}
 	if (typeof value === 'number') {
 		if (PRICE_KEYS.has(row.key)) return `$${value.toFixed(2)}/${unit}`;
 		if (row.key === 'vs_origin_median') return `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;

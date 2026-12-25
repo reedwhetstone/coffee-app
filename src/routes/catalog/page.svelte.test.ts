@@ -1096,6 +1096,7 @@ describe('/catalog filters', () => {
 			[...panel.querySelectorAll('summary')].map((summary) => summary.textContent?.trim())
 		).toEqual([
 			'Origin and supplier',
+			'Flavor',
 			'Farm or producer',
 			'Certification',
 			'Decaf',
@@ -1104,7 +1105,10 @@ describe('/catalog filters', () => {
 			'Variety',
 			'Freshness'
 		]);
-		expect(panel.querySelectorAll('[data-catalog-lock]')).toHaveLength(8);
+		expect(panel.querySelectorAll('[data-catalog-lock]')).toHaveLength(9);
+		expect(
+			within(panel).getByText('Members filter by the flavors a supplier names.')
+		).toBeInTheDocument();
 		expect(within(panel).getByRole('button', { name: 'Decaf only' })).toBeDisabled();
 		expect(within(panel).getByLabelText('Hobbyist suppliers only')).toBeEnabled();
 		expect(within(panel).getByLabelText('Wholesale suppliers only')).toBeDisabled();

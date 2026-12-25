@@ -4,7 +4,6 @@
 	import AnalyticsSectionHeader from '$lib/components/analytics/sections/AnalyticsSectionHeader.svelte';
 	import CoffeeCard from '$lib/components/CoffeeCard.svelte';
 	import type { MarketSignalItem, MarketSignalsSummary } from '$lib/types/marketIndex.types';
-	import { parseTastingNotes } from '$lib/utils/parseTastingNotes';
 	import { formatSourceName } from '$lib/utils/formatters';
 
 	type ViewMode = 'retail' | 'wholesale' | 'all';
@@ -196,7 +195,6 @@
 							{#if signal.coffee}
 								<CoffeeCard
 									coffee={signal.coffee}
-									{parseTastingNotes}
 									compact={true}
 									highlighted={true}
 									showCatalogLink={true}

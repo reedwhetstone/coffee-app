@@ -5,7 +5,6 @@
 	import { loadCatalogCoffeeDetail } from '$lib/catalog/loadCatalogCoffeeDetail';
 	import { addCatalogCoffeeHref } from '$lib/portfolio/add-from-catalog';
 	import type { CoffeeCatalog } from '$lib/types/component.types';
-	import type { TastingNotes } from '$lib/types/coffee.types';
 	import type { LotPriceContext, OriginPriceStats } from '$lib/catalog/priceContext';
 	import CatalogEmptyState from '$lib/components/catalog/filters/CatalogEmptyState.svelte';
 	import type { ActiveCatalogFilter, CatalogFilterSnapshot } from '$lib/catalog/filterModel';
@@ -38,7 +37,6 @@
 		deepLinkCoffeeId: number | null;
 		filteredDataLength: number;
 		displayLimit: number;
-		parseTastingNotes: (tastingNotesJson: string | null | object) => TastingNotes | null;
 		getCardPriceContext: (coffee: CoffeeCatalog) => LotPriceContext | null;
 		catalogCoffeeId: (coffee: unknown) => number | null;
 		catalogCoffeeCardKey: (coffee: CoffeeCatalog) => string;
@@ -71,7 +69,6 @@
 		deepLinkCoffeeId,
 		filteredDataLength,
 		displayLimit,
-		parseTastingNotes,
 		getCardPriceContext,
 		catalogCoffeeId,
 		catalogCoffeeCardKey,
@@ -179,7 +176,6 @@
 						<CoffeeCard
 							{coffee}
 							loadDetails={(signal) => loadCatalogCoffeeDetail(Number(coffee.id), signal)}
-							{parseTastingNotes}
 							showSimilarComparisonAction={true}
 							{canUseBeanMatching}
 							{canViewPriceHistory}
