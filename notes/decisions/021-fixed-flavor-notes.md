@@ -44,7 +44,8 @@ The words suppliers use are few. The list in this record covers 1,589 of the 1,6
 ### 2. How a note gets on a coffee
 
 - Every note is backed by words copied from that supplier's listing.
-- At most five notes per coffee, in the order the supplier gives them, cupping notes first.
+- At most five notes per coffee, chosen in the order the supplier gives them, cupping notes first; when a specific note replaces a general one, it takes the general note's place in that order, so the flavor family is not lost at the limit.
+- A flavor the supplier says is absent is never shown. The scraper's rules (coffee-scraper #703) replace the reference matcher in `notes/research/flavor-notes/` on this point and on the limit.
 - No flavor wording means no notes.
 - No scores and no colors chosen by a model.
 - These are never notes: body, acidity and sweetness words; coffee cherries; honey, wine or fruit as a process or variety name; farm crops; score tables; statements about a region or about coffees in general; flavors the supplier says are absent.
