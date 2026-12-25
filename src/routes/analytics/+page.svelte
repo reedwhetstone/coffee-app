@@ -1446,9 +1446,7 @@
 	</section>
 
 	{#if !isAnonymous}
-		<section id="listing-trends" class="scroll-mt-28">
-			<!-- Links to the old name still land here. -->
-			<span id="disclosure-index" class="block scroll-mt-28"></span>
+		<section id="listing-trends" class="relative scroll-mt-28">
 			<AnalyticsSectionHeader
 				title="Listing Trends"
 				description="How coffees are processed, and how much suppliers say about them, month by month."
@@ -1464,6 +1462,8 @@
 				{viewMode}
 				{isParchmentIntelligence}
 			/>
+			<!-- Links to the old name still land here. -->
+			<span id="disclosure-index" class="absolute top-0 scroll-mt-28"></span>
 		</section>
 	{/if}
 {/if}
