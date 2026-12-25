@@ -32,7 +32,7 @@ const sourcing = [
 	}
 ];
 // Invented listings: every caller sees the notes, members also see the supplier's sentence.
-const flavorGroups = [
+const flavorGroups: { code: string; label: string; notes: Record<string, string> }[] = [
 	{ code: 'berry', label: 'Berry', notes: { berry: 'Berry', blueberry: 'Blueberry' } },
 	{ code: 'nutty', label: 'Nuts', notes: { almond: 'Almond' } }
 ];
@@ -58,7 +58,7 @@ const flavorOf = (code: string) => {
 	const group = flavorGroups.find((entry) => code in entry.notes)!;
 	return {
 		code,
-		label: (group.notes as Record<string, string>)[code],
+		label: group.notes[code],
 		group: { code: group.code, label: group.label }
 	};
 };
