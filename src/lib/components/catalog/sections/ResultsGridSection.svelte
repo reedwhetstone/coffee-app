@@ -125,6 +125,22 @@
 						>
 							Show full catalog
 						</a>
+					{:else if activePagination.total > 0}
+						<!-- Coffees match, so the filters are fine: an old link or a coffee selling out
+							leads past the last page. -->
+						<h2 class="text-lg font-semibold text-ink">This page is past the end of the list</h2>
+						<p class="mx-auto mt-2 max-w-2xl text-sm text-muted">
+							{activePagination.total === 1
+								? '1 coffee is on an earlier page.'
+								: `${activePagination.total.toLocaleString()} coffees are on earlier pages.`}
+						</p>
+						<button
+							type="button"
+							onclick={() => filterStore.loadPage(1)}
+							class="mt-4 rounded-md bg-accent px-4 py-2 text-sm font-medium text-ink transition-all duration-200 hover:bg-opacity-90"
+						>
+							Go to the first page
+						</button>
 					{:else}
 						<CatalogEmptyState
 							filters={activeFilters}

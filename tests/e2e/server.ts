@@ -238,15 +238,18 @@ const upstream = createServer(async (req, res) => {
 					(!grower || (named && (countries.length === 0 || countries.includes(c.country))))
 				);
 			});
+		const page = Number(params.get('page') ?? 1);
+		const limit = Number(params.get('limit') ?? 15);
+		const totalPages = Math.ceil(data.length / limit);
 		return send({
-			data,
+			data: data.slice((page - 1) * limit, page * limit),
 			pagination: {
-				page: Number(params.get('page') ?? 1),
-				limit: Number(params.get('limit') ?? 15),
+				page,
+				limit,
 				total: data.length,
-				totalPages: 1,
-				hasNext: false,
-				hasPrev: false
+				totalPages,
+				hasNext: page < totalPages,
+				hasPrev: page > 1
 			}
 		});
 	}
