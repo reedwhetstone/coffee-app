@@ -38,7 +38,10 @@ describe('fermentation time', () => {
 		[48, 'Dried on patios after 24 to 72 hours of fermentation.', '24 to 72 hours'],
 		[24, 'Fermented for up to 24 hours before drying on raised beds.', 'Up to 24 hours'],
 		[24, 'Fermented dry for 24–38 hours, then washed.', '24 to 38 hours'],
-		[16, 'Fermentation for 16–24 hours dry. Washed twice.', '16 to 24 hours']
+		[16, 'Fermentation for 16–24 hours dry. Washed twice.', '16 to 24 hours'],
+		[15, 'Pulped, dry fermented 15-18h, washed, soaked 15-20h.', '15 to 18 hours'],
+		[36, 'Mucilage removed, then 36h fermentation, dried on raised beds.', '36 hours'],
+		[42, 'Cherries are fermented between 42 and 72 hours and hand-washed.', '42 to 72 hours']
 	])('gives each time to its own stage: %i, %s', (hours, notes, expected) => {
 		expect(time(hours, notes)).toBe(expected);
 	});
@@ -49,6 +52,12 @@ describe('fermentation time', () => {
 		);
 		expect(time(240, 'Fermented in tanks then dried for 10 to 12 days.')).toBe(
 			'About 10 days (240 hours)'
+		);
+		expect(
+			time(480, 'Pulp remains through fermentation. Dries for up to 20 days on raised beds.')
+		).toBe('About 20 days (480 hours)');
+		expect(time(480, 'Fermented in tanks before 20 days in parabolic dryers.')).toBe(
+			'About 20 days (480 hours)'
 		);
 		expect(time(48, 'Cherries rested 2 days before pulping to start initial fermentation')).toBe(
 			'2 days (48 hours)'

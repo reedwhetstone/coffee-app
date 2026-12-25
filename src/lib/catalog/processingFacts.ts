@@ -72,8 +72,11 @@ export function hasProcessingDetails(coffee: unknown): boolean {
 }
 
 const RANGE =
-	/(up to\s+)?(\d+(?:\.\d+)?)(?:\s*(?:-|–|—|to|or)\s*(\d+(?:\.\d+)?))?[\s-]*(hours?|hrs?|days?)\b/gi;
-const OTHER_STAGE = /\b(?:dry|dried|drying|sun-?dried|sundried|rest\w*|soak\w*|stabili\w*)\b/i;
+	/(up to\s+)?(\d+(?:\.\d+)?)(?:\s*(?:-|–|—|to|or)\s*(\d+(?:\.\d+)?))?[\s-]*(hours?|hrs?|h|days?)\b/gi;
+const OTHER_STAGE =
+	/\b(?:dry|dries|dried|drying|dr[iy]ers?|sun-?dried|sundried|rest\w*|soak\w*|stabili\w*)\b/i;
+/** "Between 42 and 72 hours" is a range too. */
+const BETWEEN = /\bbetween\s+(\d+(?:\.\d+)?)\s+and\s+(?=\d)/gi;
 const FERMENTING = /ferment|macerat|anaerobic/i;
 /** "Dry" fermentation is fermentation without water, not drying. */
 const WITHOUT_WATER =
@@ -103,7 +106,11 @@ function fermentationTime(
 	let exact = false;
 	let range: string | null = null;
 	// Each time belongs to the stage named beside it, however the sentence is punctuated.
-	for (const clause of (notes ?? '').replace(WITHOUT_WATER, '$1$2$3').split(STAGE_BREAK)) {
+	const clauses = (notes ?? '')
+		.replace(WITHOUT_WATER, '$1$2$3')
+		.replace(BETWEEN, '$1 to ')
+		.split(STAGE_BREAK);
+	for (const clause of clauses) {
 		const fermenting = !OTHER_STAGE.test(clause);
 		for (const [, upTo, low, high, unit] of clause.matchAll(RANGE)) {
 			const scale = unit.toLowerCase().startsWith('d') ? 24 : 1;
