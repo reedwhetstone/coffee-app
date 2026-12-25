@@ -1,5 +1,12 @@
 import { mallard } from './mallard';
-import { mockComparison, mockRows, rowsFor } from './flavorMock';
+import {
+	mockComparison,
+	mockFacets,
+	mockMetadataIndex,
+	mockRows,
+	mockTaxonomies,
+	rowsFor
+} from './flavorMock';
 import { createServer } from 'node:http';
 import { createServer as vite } from 'vite';
 import { comparisonFixture } from '../../src/lib/genui/compareBrief.fixture';
@@ -67,6 +74,20 @@ const upstream = createServer(async (req, res) => {
 		res.statusCode = 403;
 		return send({ error: { code: 'entitlement_required', message: 'Members only' } });
 	}
+	if (path === '/v1/catalog/facets' && mockFacets(isMember)) return send(mockFacets(isMember));
+	if (path === '/v1/catalog/taxonomies' && mockTaxonomies()) return send(mockTaxonomies());
+	if (path.startsWith('/v1/market') && path.includes('metadata') && mockMetadataIndex(''))
+		return send(mockMetadataIndex(params.get('dimension') ?? 'process'));
+	if (path === '/v1/market/evidence' && mockRows)
+		return send({
+			data: {
+				recentArrivals: [],
+				recentDelistings: [],
+				comparisonLots: [],
+				supplierPriceRanges: [],
+				supplierHealth: []
+			}
+		});
 	if (path === '/v1/catalog/facets')
 		return send({
 			values: {},
@@ -96,7 +117,7 @@ const upstream = createServer(async (req, res) => {
 			pagination: {
 				page: 1,
 				limit: 9,
-				total: wanted.length ? data.length : 3300,
+				total: wanted.length ? data.length : 3291,
 				totalPages: 1,
 				hasNext: false,
 				hasPrev: false

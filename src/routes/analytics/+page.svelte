@@ -1362,7 +1362,7 @@
 						<ul class="mt-3 grid gap-x-6 gap-y-1 text-sm text-muted sm:grid-cols-2">
 							<li>Supplier price ranges and lot-level previews</li>
 							<li>Arrivals, delistings, and movement by origin</li>
-							<li>Processing and disclosure trends over time</li>
+							<li>Processing and listing trends over time</li>
 							<li>Scoped buy signals with evidence per lot</li>
 						</ul>
 					</div>
@@ -1446,10 +1446,12 @@
 	</section>
 
 	{#if !isAnonymous}
-		<section id="disclosure-index" class="scroll-mt-28">
+		<section id="listing-trends" class="scroll-mt-28">
+			<!-- Links to the old name still land here. -->
+			<span id="disclosure-index" class="block scroll-mt-28"></span>
 			<AnalyticsSectionHeader
-				title="Disclosure Index"
-				description="Metadata and transparency trends over time: what suppliers are revealing beyond price."
+				title="Listing Trends"
+				description="How coffees are processed, and how much suppliers say about them, month by month."
 			/>
 
 			<MetadataTrendsSection

@@ -127,15 +127,15 @@ const docsPages: DocsPage[] = [
 			'Purveyor Score is a metadata and listing-intelligence score for green coffee listings.',
 		eyebrow: 'Catalog methodology',
 		intro: [
-			'Purveyor Score makes green coffee metadata quality visible at the point of comparison. It rewards structured, comparable, buyer-useful listing information because buyers cannot evaluate what suppliers do not disclose.',
+			'Purveyor Score makes green coffee metadata quality visible at the point of comparison. It rewards structured, comparable, buyer-useful listing information because buyers cannot evaluate what a listing leaves out.',
 			'The score is proprietary to Purveyors, deterministic, and intentionally narrow. It is not a cup quality score, supplier verification, certification, regulatory assurance, or a promise that a coffee is better than another coffee.',
-			'This methodology follows the argument in Who Profits When Coffee Data Stays Scarce?: the industry has made progress on price transparency, but product metadata remains inconsistent and relationship-gated. Purveyor Score turns that disclosure gap into an inspectable product signal.'
+			'This methodology follows the argument in Who Profits When Coffee Data Stays Scarce?: the industry has made progress on price transparency, but product metadata remains inconsistent and relationship-gated. Purveyor Score shows how much each listing tells you.'
 		],
 		sections: [
 			{
 				title: 'What it measures',
 				body: [
-					'Purveyor Score is scored from the normalized coffee_catalog metadata already used by the catalog, API, CLI, and analytics surfaces. It favors fields that help a buyer compare similar listings across suppliers: provenance, process transparency, freshness, pricing comparability, and sensory context.',
+					'Purveyor Score is scored from the normalized coffee_catalog metadata already used by the catalog, API, CLI, and analytics surfaces. It favors fields that help a buyer compare similar listings across suppliers: provenance, processing detail, freshness, pricing comparability, and sensory context.',
 					'Confidence is separate from the score. Score measures metadata richness and buyer usefulness. Confidence measures how reliable and structured the inputs look, including recency, processing confidence, and evidence availability.'
 				],
 				table: {
@@ -147,9 +147,9 @@ const docsPages: DocsPage[] = [
 							'Country, region, farm or producer notes, cultivar, grade, and appearance.'
 						],
 						[
-							'Process transparency',
+							'Processing detail',
 							'25',
-							'Base method, fermentation, additives, drying method, duration, disclosure level, and processing confidence.'
+							'Method, fermentation type and time, drying, and added ingredients. Up to 5 of these points also depend on how much processing detail the listing gives and how clearly we could read it.'
 						],
 						[
 							'Freshness and availability',
@@ -179,7 +179,7 @@ const docsPages: DocsPage[] = [
 							'Exceptional',
 							'Deep, structured metadata across most buyer-relevant dimensions.'
 						],
-						['70-84', 'Strong', 'Enough structured disclosure for confident comparison.'],
+						['70-84', 'Strong', 'Enough detail to compare with confidence.'],
 						[
 							'50-69',
 							'Developing',
@@ -198,8 +198,8 @@ const docsPages: DocsPage[] = [
 				title: 'Why metadata matters',
 				bullets: [
 					'Price answers whether a transaction may be fair. Metadata answers whether this is the right coffee to buy.',
-					'Decision-critical fields such as arrival date, farm provenance, processing detail, cup score, and cultivar are less consistently disclosed than broad fields such as country.',
-					'Normalizing listings across suppliers makes both disclosed data and missing data visible. That visibility creates an incentive for richer disclosure.',
+					'Decision-critical fields such as arrival date, farm provenance, processing detail, cup score, and cultivar are stated less often than broad fields such as country.',
+					'Normalizing listings across suppliers shows what each supplier states and what is missing. That gives suppliers a reason to say more.',
 					'The scraper and audit loop behind Purveyors treats data quality as something measurable: extraction gaps, field completeness, format validation, and source health all become signals the product can improve over time.'
 				],
 				callout: {

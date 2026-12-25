@@ -35,23 +35,13 @@ export const PROCESS_COLORS: Record<string, string> = {
 
 export const PROCESS_FALLBACK_COLORS: string[] = CHART_SERIES.slice(0, 5);
 
-/** ADR-004 processing disclosure levels, ordered least → most disclosed. */
-export const DISCLOSURE_COLORS: Record<string, string> = {
-	undisclosed: '#A8A29E',
-	none: '#C9C2B6',
-	label_only: '#D9A05B',
-	structured: '#7FB069',
-	narrative: '#4E8098',
-	high_detail: '#586048'
-};
-
+/** Shown only on the active-filter chip of a link saved before the filter was removed. */
 export const DISCLOSURE_LABELS: Record<string, string> = {
-	undisclosed: 'Undisclosed',
-	none: 'None stated',
-	label_only: 'Label only',
-	structured: 'Structured',
-	narrative: 'Narrative',
-	high_detail: 'High detail'
+	none: 'Nothing',
+	label_only: 'Name only',
+	structured: 'Method or drying',
+	narrative: 'Longer description',
+	high_detail: 'Fermentation time or added ingredients'
 };
 
 /** Price-tier series. */

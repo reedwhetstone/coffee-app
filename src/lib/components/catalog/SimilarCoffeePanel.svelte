@@ -70,8 +70,7 @@
 		if (code === 'decaf_conflict') return 'Decaf status differs';
 		if (code === 'blend_single_origin_conflict') return 'Blend status differs';
 		if (code === 'harvest_year_conflict') return 'Harvest year differs';
-		if (code === 'insufficient_structured_process')
-			return 'Structured process evidence is incomplete';
+		if (code === 'insufficient_structured_process') return 'Some processing details are missing';
 		return code.replaceAll('_', ' ');
 	}
 

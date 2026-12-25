@@ -32,7 +32,7 @@
 		isMoistureMax
 	} from '$lib/catalog/urlState';
 	import { formatSourceName } from '$lib/utils/formatters';
-	import { DISCLOSURE_LABELS } from '$lib/styles/chartColors';
+	import { ADDED_INGREDIENT_LABELS, FERMENTATION_TIMES } from '$lib/catalog/processingFacts';
 	import { FLAVOR_GROUPS, FLAVOR_NOTE_BY_CODE } from '$lib/catalog/flavorNotes';
 	import FilterChips from './FilterChips.svelte';
 	import SearchableChecklist from './SearchableChecklist.svelte';
@@ -142,9 +142,28 @@
 			keep: key === 'processing_base_method' ? isFarmProcessFacetOption : isPublicProcessFacetOption
 		});
 	}
-	let additiveState = $derived(
-		filters.has_additives === true ? ['yes'] : filters.has_additives === false ? ['no'] : []
+	// "Any" and "None" are the yes and no of has_additives; the rest name one ingredient.
+	let addedOptions = $derived([
+		{ value: 'any', label: 'Any', count: 37 },
+		...processOptions('process_additive', 'process_additives', additive)
+			.filter((option) => option.value !== 'none')
+			.map((option) => ({
+				...option,
+				label: ADDED_INGREDIENT_LABELS[option.value] ?? option.label
+			})),
+		{ value: 'none', label: 'Supplier says none', count: 2 }
+	]);
+	let addedSelected = $derived(
+		filters.has_additives === true ? ['any'] : filters.has_additives === false ? ['none'] : additive
 	);
+	function setAdded(choice: string | undefined) {
+		filterStore.setFilters({
+			has_additives: choice === 'any' ? true : choice === 'none' ? false : '',
+			process_additive: choice && choice !== 'any' && choice !== 'none' ? choice : ''
+		});
+	}
+	// MOCKUP: the selection stays in this panel, and the counts are production's on 2026-12-25.
+	let fermentationTimes = $state<string[]>([]);
 	let dryingOptions = $derived(
 		vocabularyOptions({
 			entries: vocabulary?.drying_methods,
@@ -171,7 +190,12 @@
 	let shownCount = $derived(
 		flavors.length > 0
 			? flavors.reduce((sum, code) => sum + (FLAVOR_NOTE_BY_CODE.get(code)?.count ?? 0), 0)
-			: resultCount
+			: fermentationTimes.length > 0
+				? FERMENTATION_TIMES.filter((time) => fermentationTimes.includes(time.value)).reduce(
+						(sum, time) => sum + time.count,
+						0
+					)
+				: resultCount
 	);
 
 	// ── Variety ───────────────────────────────────────────────────────────────
@@ -291,27 +315,6 @@
 		filterStore.setFilter('moisture_max', typed === '' ? '' : next);
 	}
 
-	// ── Transparency ──────────────────────────────────────────────────────────
-	let transparencyLock = $derived(catalogFilterLock(access, 'transparency'));
-	let disclosure = $derived(selectedOne(filters.processing_disclosure_level));
-	// Most disclosed first, however many coffees each has.
-	const DISCLOSURE_ORDER = ['high_detail', 'structured', 'narrative', 'label_only', 'none'];
-	let disclosureOptions = $derived(
-		countedOptions({
-			values: values.processing_disclosure_level,
-			counts: counts.processing_disclosure_level,
-			selected: disclosure,
-			label: (level) => DISCLOSURE_LABELS[level] ?? formatProcessDisplayValue(level),
-			sort: 'given'
-		}).sort((a, b) => {
-			const rank = (level: string) => {
-				const index = DISCLOSURE_ORDER.indexOf(level);
-				return index === -1 ? DISCLOSURE_ORDER.length : index;
-			};
-			return rank(a.value) - rank(b.value);
-		})
-	);
-
 	let sections = $state(
 		untrack(() => {
 			const active = get(filterStore).filters;
@@ -331,7 +334,6 @@
 				decaf: has('decaf'),
 				variety: has('variety_code', 'species_code', 'cultivar_detail'),
 				freshness: has('stocked_days', 'arrival_date'),
-				transparency: has('processing_disclosure_level'),
 				grading: has(
 					'grade_code',
 					'peaberry',
@@ -527,23 +529,18 @@
 						selected={fermentation}
 						onChange={(next) => filterStore.setFilter('fermentation_type', next[0] ?? '')}
 					/>
-					<FilterChips
-						legend="Additive"
-						options={processOptions('process_additive', 'process_additives', additive)}
-						emptyText={optionsNote}
-						selected={additive}
-						onChange={(next) => filterStore.setFilter('process_additive', next[0] ?? '')}
-					/>
-					<FilterChips
-						legend="Additives disclosed"
-						options={[
-							{ value: 'yes', label: 'Has additives' },
-							{ value: 'no', label: 'No additives' }
-						]}
-						selected={additiveState}
-						onChange={(next) =>
-							filterStore.setFilter('has_additives', next.length === 0 ? '' : next[0] === 'yes')}
-					/>
+					<div>
+						<FilterChips
+							legend="Fermentation time"
+							multiple
+							options={FERMENTATION_TIMES}
+							selected={fermentationTimes}
+							onChange={(next) => (fermentationTimes = next)}
+						/>
+						<p class="mt-2 text-xs text-muted">
+							Only coffees with a stated fermentation time match.
+						</p>
+					</div>
 					<div>
 						<FilterChips
 							legend="Drying"
@@ -557,6 +554,12 @@
 							<p class="mt-2 text-xs text-muted">{note}</p>
 						{/each}
 					</div>
+					<FilterChips
+						legend="Added ingredients"
+						options={addedOptions}
+						selected={addedSelected}
+						onChange={(next) => setAdded(next[0])}
+					/>
 				{/if}
 			</div>
 		</details>
@@ -862,29 +865,6 @@
 				</div>
 			</div>
 		</details>
-
-		<details bind:open={sections.transparency} class={sectionClass} data-catalog-transparency>
-			<summary class={summaryClass}>Transparency</summary>
-			<div class="mt-4 space-y-5">
-				{#if transparencyLock}
-					<LockedNotice lock={transparencyLock} />
-				{:else}
-					<div>
-						<FilterChips
-							legend="Process disclosure"
-							options={disclosureOptions}
-							selected={disclosure}
-							emptyText={optionsNote}
-							onChange={(next) =>
-								filterStore.setFilter('processing_disclosure_level', next[0] ?? '')}
-						/>
-						<p class="mt-2 text-xs text-muted">
-							How much the supplier says about how the coffee was processed.
-						</p>
-					</div>
-				{/if}
-			</div>
-		</details>
 	</div>
 
 	<footer
@@ -893,7 +873,7 @@
 		<button
 			type="button"
 			onclick={() => filterStore.clearFilters()}
-			disabled={activeFilterCount === 0 && flavors.length === 0}
+			disabled={activeFilterCount === 0 && flavors.length === 0 && fermentationTimes.length === 0}
 			class="text-sm text-link hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
 		>
 			Clear all

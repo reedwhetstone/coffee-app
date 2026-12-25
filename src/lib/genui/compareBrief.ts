@@ -8,7 +8,7 @@ import type { UITreeBlock } from '$lib/types/genui';
 export const COMPARE_BRIEF_MAX_LOTS = 4;
 
 const PRICE_KEYS = new Set(['price_at_quantity', 'smallest_tier_price']);
-const EMPTY = 'Not disclosed';
+const EMPTY = 'Not stated';
 
 export interface CompareBriefOptions {
 	/**

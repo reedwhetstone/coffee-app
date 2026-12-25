@@ -63,7 +63,7 @@ export function catalogFilterLock(
 			return access.canUseProcessFacets
 				? null
 				: {
-						reason: 'Members filter by process method, fermentation, additives and drying.',
+						reason: 'Members filter by method, fermentation, drying and added ingredients.',
 						...MEMBER_LOCK
 					};
 		case 'flavor':
@@ -405,10 +405,10 @@ const TEXT_FILTERS: ReadonlyArray<
 	['processing', 'Process', false],
 	['processing_base_method', 'Process', false, formatProcessDisplayValue],
 	['fermentation_type', 'Fermentation', true, formatProcessDisplayValue],
-	['process_additive', 'Additive', true, formatProcessDisplayValue],
+	['process_additive', 'Added ingredient', true, formatProcessDisplayValue],
 	[
 		'processing_disclosure_level',
-		'Process disclosure',
+		'Processing listed',
 		true,
 		(level) => DISCLOSURE_LABELS[level] ?? formatProcessDisplayValue(level)
 	],
@@ -550,7 +550,9 @@ export function describeActiveCatalogFilters(
 	if (typeof filters.has_additives === 'boolean') {
 		chips.push({
 			id: 'has_additives',
-			label: filters.has_additives ? 'Has additives' : 'No additives',
+			label: filters.has_additives
+				? 'Added ingredients: any'
+				: 'Added ingredients: supplier says none',
 			remove: clear('has_additives'),
 			inPanel: true
 		});

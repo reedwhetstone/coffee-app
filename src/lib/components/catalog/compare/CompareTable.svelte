@@ -27,13 +27,12 @@
 	// a null means the derived value is missing, not that the supplier withheld it.
 	const DERIVED_UNAVAILABLE: Record<string, string> = {
 		vs_origin_median: 'Benchmark unavailable',
-		disclosure: 'Not assessed',
 		purveyor_score: 'Not scored'
 	};
 
 	function unavailableLabel(key: string): string {
 		if (key === 'flavor_notes') return 'Not described';
-		return DERIVED_UNAVAILABLE[key] ?? 'Not disclosed';
+		return DERIVED_UNAVAILABLE[key] ?? 'Not stated';
 	}
 
 	// A shared link can carry any positive quantity; keep it selectable.
@@ -158,7 +157,7 @@
 								class="block font-semibold leading-snug text-ink hover:text-accent">{lot.name}</a
 							>
 							<p class="mt-0.5 text-xs text-muted">
-								{formatSourceName(lot.source ?? '') || 'Supplier undisclosed'}
+								{formatSourceName(lot.source ?? '') || 'Supplier not named'}
 							</p>
 							<div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
 								<DecafBadge presentation={decafPresentation} />
@@ -246,9 +245,9 @@
 	</div>
 	<p class="text-xs text-muted">
 		Prices are per pound at the tier that applies to the selected quantity. Purveyor Score measures
-		how complete a listing is, not cup quality. "Not disclosed" means the supplier does not list it;
+		how complete a listing is, not cup quality. "Not stated" means the supplier does not list it;
 		"Benchmark unavailable" means there is no origin median to compare against. "Not described"
-		means the supplier does not say how the coffee tastes. "Not assessed" and "Not scored" mean
-		Purveyors has not derived that value for the listing yet.
+		means the supplier does not say how the coffee tastes. "Not scored" means Purveyors has not
+		scored the listing yet.
 	</p>
 </div>
