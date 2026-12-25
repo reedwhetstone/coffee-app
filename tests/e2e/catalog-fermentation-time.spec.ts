@@ -52,7 +52,7 @@ test('a member filters by any fermentation time, shares the link and reads the s
 	await page.goto('/catalog/compare?ids=1,2');
 	const row = (name: string) => page.getByRole('row', { name: new RegExp(`^${name}`) });
 	await expect(row('Fermentation time')).toContainText('12 to 36 hours');
-	await expect(row('Fermentation time')).toContainText('About 4 days (96 hours)');
+	await expect(row('Fermentation time')).toContainText('4 days (96 hours)');
 	await expect(row('Added ingredients')).toContainText('Not stated');
 	await expect(row('Added ingredients')).toContainText('Yeast, fruit');
 });

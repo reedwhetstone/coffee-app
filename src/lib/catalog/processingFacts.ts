@@ -120,7 +120,7 @@ export function processingFacts(coffee: unknown): ProcessingFacts {
 		method: readMethod(fields),
 		decafMethod: getDecafPresentation(fields).methodLabel,
 		fermentation: readFermentation(fields),
-		fermentationTime: fermentationTimeText(fields, notes)?.full ?? null,
+		fermentationTime: fermentationTimeText(fields)?.full ?? null,
 		drying: drying ? formatDrying(formatProcessDisplayValue(drying)) : null,
 		added: formatAdded(fields.process_additives)
 	};
@@ -153,7 +153,7 @@ export function processingLine(coffee: unknown): string | null {
 		fermentation && !method?.toLowerCase().includes(fermentation.toLowerCase())
 			? fermentation
 			: null,
-		fermentationTimeText(fields, normalizeProcessDisplayValue(fields.processing_notes))?.short
+		fermentationTimeText(fields)?.short
 	].filter((part): part is string => Boolean(part));
 	return parts.length
 		? parts.map((part, index) => (index === 0 ? part : part.toLowerCase())).join(', ')
