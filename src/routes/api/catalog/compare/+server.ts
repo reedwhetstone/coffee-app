@@ -1,11 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { COMPARE_FLAVOR_QUERY, withoutTastingScores } from '$lib/catalog/compareDisplay';
 import { createParchmentServerClient } from '$lib/server/parchmentClient';
 
 /**
  * First-party relay of Parchment's catalog comparison (GET /v1/catalog/compare) for the Cherry
  * canvas. Parchment owns the comparison rows, the per-plan coffee limits, and visibility; this
- * route only brokers the session credential and passes the result through unchanged.
+ * route only brokers the session credential, asks for the flavor notes row and leaves out the
+ * older tasting scores.
  */
 export const GET: RequestHandler = async (event) => {
 	if (!event.locals.principal?.isAuthenticated) {
@@ -22,10 +24,14 @@ export const GET: RequestHandler = async (event) => {
 		const client = await createParchmentServerClient(event, { mode: 'session' });
 		const { data, error, response } = await client.catalog.compare({
 			ids: ids.join(','),
-			quantityLbs: String(quantityLbs)
+			quantityLbs: String(quantityLbs),
+			...COMPARE_FLAVOR_QUERY
 		});
 		if (response.status === 200 && data) {
-			return json(data, { headers: { 'Cache-Control': 'private, no-store' } });
+			return json(
+				{ ...data, data: withoutTastingScores(data.data) },
+				{ headers: { 'Cache-Control': 'private, no-store' } }
+			);
 		}
 		return json(
 			{ error: error?.error?.message ?? 'Comparison is unavailable right now.' },

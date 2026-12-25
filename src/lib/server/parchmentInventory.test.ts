@@ -13,6 +13,11 @@ import {
 	updateParchmentInventoryItem
 } from './parchmentInventory';
 
+const flavorNotes = [
+	{ code: 'peach', label: 'Peach and nectarine', group: { code: 'fruit', label: 'Other fruit' } }
+];
+const flavorPassages = [{ segments: [{ text: 'Ripe peach', code: 'peach' }] }];
+
 describe('fetchParchmentInventoryChoices', () => {
 	it('names every portfolio coffee from the inventory alone, with no roast or catalog read', async () => {
 		const row = (id: number, name: string | null, extra: Record<string, unknown> = {}) => ({
@@ -122,7 +127,8 @@ describe('fetchParchmentInventoryProjection', () => {
 						id: 101,
 						name: 'Full name',
 						processing: 'Washed',
-						ai_tasting_notes: { acidity: 4 }
+						flavor_notes: flavorNotes,
+						flavor_passages: flavorPassages
 					}
 				]
 			}
@@ -158,11 +164,11 @@ describe('fetchParchmentInventoryProjection', () => {
 		expect(result).toEqual([
 			expect.objectContaining({
 				id: 7,
-				ai_tasting_notes: '{"acidity":4}',
 				coffee_catalog: expect.objectContaining({
 					name: 'Full name',
 					processing: 'Washed',
-					ai_tasting_notes: '{"acidity":4}'
+					flavor_notes: flavorNotes,
+					flavor_passages: flavorPassages
 				}),
 				roast_profiles: [
 					{

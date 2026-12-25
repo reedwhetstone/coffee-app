@@ -5,10 +5,7 @@ import {
 	type ParchmentCredentialMode,
 	type ParchmentPreferHandling
 } from '$lib/server/parchmentClient';
-import {
-	stripUnentitledSourcingParams,
-	type CatalogAccessCapabilities
-} from '$lib/server/catalogAccess';
+import { stripUnentitledFilterParams, type CatalogParamAccess } from '$lib/server/catalogAccess';
 import { toParchmentCatalogQuery, type CatalogQueryValue } from '$lib/catalog/parchmentQuery';
 
 /**
@@ -156,7 +153,8 @@ export function forwardCatalogUpstreamHeaders(upstream: Response, into: Headers)
 
 export interface CatalogListProxyResult {
 	/** Requested filters left out of the upstream call because the caller may not use them. */
-	strippedFilters?: string[];
+	strippedSourcing?: string[];
+	strippedFlavor?: string[];
 	status: number;
 	body: unknown;
 	upstream: Response;
@@ -221,8 +219,8 @@ export interface ProxyCatalogListOptions {
 	 * web/BFF routes use lenient handling for graceful UI degradation.
 	 */
 	preferHandling?: ParchmentPreferHandling;
-	/** What the caller may filter on; see {@link stripUnentitledSourcingParams}. */
-	access?: Pick<CatalogAccessCapabilities, 'canUseAdvancedFilters'>;
+	/** What the caller may filter on; see {@link stripUnentitledFilterParams}. */
+	access?: CatalogParamAccess;
 }
 
 /** Keep the broad visibility flag coherent with the narrower wholesale-only scope. */
@@ -248,9 +246,9 @@ export async function proxyCatalogList(
 	options: ProxyCatalogListOptions = {}
 ): Promise<CatalogListProxyResult> {
 	const requested = toCatalogListQuery(event.url) as Record<string, string | string[]>;
-	const { query, stripped } = options.access
-		? stripUnentitledSourcingParams(requested, options.access)
-		: { query: requested, stripped: [] };
+	const { query, strippedSourcing, strippedFlavor } = options.access
+		? stripUnentitledFilterParams(requested, options.access)
+		: { query: requested, strippedSourcing: [], strippedFlavor: [] };
 
 	// Restore the legacy full-list contract: an unparameterized request injects a
 	// high default limit so callers that never paged (and relied on the old
@@ -277,7 +275,8 @@ export async function proxyCatalogList(
 		status: response.status,
 		body: error ?? data,
 		upstream: response,
-		strippedFilters: stripped
+		strippedSourcing,
+		strippedFlavor
 	};
 }
 
@@ -297,7 +296,7 @@ export async function proxyCatalogMap(
 	});
 	const requested = toCatalogMapQuery(event.url);
 	const query = options.access
-		? stripUnentitledSourcingParams({ ...requested }, options.access).query
+		? stripUnentitledFilterParams({ ...requested }, options.access).query
 		: requested;
 	const { data, error, response } = await client.catalog.map(query);
 

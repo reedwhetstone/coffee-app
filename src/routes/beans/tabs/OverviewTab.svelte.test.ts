@@ -34,7 +34,6 @@ function createInventory(): InventoryWithCatalog {
 		user: 'member-1',
 		catalog_id: 42,
 		stocked: true,
-		ai_tasting_notes: null,
 		coffee_catalog: coffeeCatalog,
 		roast_profiles: []
 	};

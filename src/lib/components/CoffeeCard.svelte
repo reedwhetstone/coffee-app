@@ -1,12 +1,11 @@
 <script lang="ts">
 	import LotEconomics from '$lib/components/economics/LotEconomics.svelte';
-	import { untrack, type Component, type Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { detailDialog } from '$lib/utils/panelKeyboard';
 	import { dismissOnOutsidePointer } from '$lib/utils/dismissOnOutsidePointer';
 	import { coffeeDetailFocus } from '$lib/stores/coffeeDetailFocus.svelte';
 	import { page } from '$app/state';
 	import { canViewPriceHistoryFor, type PriceHistoryAuth } from '$lib/catalog/priceHistoryAccess';
-	import ChartSkeleton from '$lib/components/ChartSkeleton.svelte';
 	import SimilarCoffeePanel from '$lib/components/catalog/SimilarCoffeePanel.svelte';
 	import {
 		formatPricePerLb,
@@ -14,7 +13,6 @@
 		getDisplayPrice,
 		parsePriceTiers
 	} from '$lib/utils/pricing';
-	import type { TastingNotes } from '$lib/types/coffee.types';
 	import type { CoffeeCatalog } from '$lib/types/component.types';
 	import {
 		hasProcessingDetails,
@@ -35,12 +33,13 @@
 	import { formatSourceName } from '$lib/utils/formatters';
 	import PriceHistorySparkline from '$lib/components/catalog/PriceHistorySparkline.svelte';
 	import DecafBadge from '$lib/components/catalog/DecafBadge.svelte';
+	import FlavorNoteLine from '$lib/components/catalog/FlavorNoteLine.svelte';
+	import FlavorNotesPanel from '$lib/components/catalog/FlavorNotesPanel.svelte';
 	import ProcessingPanel from '$lib/components/catalog/ProcessingPanel.svelte';
 	import { checkRole } from '$lib/types/auth.types';
 
 	let {
 		coffee: initialCoffee,
-		parseTastingNotes,
 		compact = false,
 		highlighted = false,
 		annotation = '',
@@ -67,7 +66,6 @@
 		loadDetails
 	} = $props<{
 		coffee: CoffeeCatalog;
-		parseTastingNotes: (tastingNotesJson: string | null | object) => TastingNotes | null;
 		compact?: boolean;
 		highlighted?: boolean;
 		annotation?: string;
@@ -149,8 +147,6 @@
 	const detailActionClass =
 		'inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
-	let TastingNotesRadar = $state<Component | null>(null);
-	let radarComponentLoading = $state(true);
 	// Deliberate initial-value capture: the prop seeds the open state only.
 	// svelte-ignore state_referenced_locally
 	let detailsOpen = $state(initialDetailsOpen || open === true);
@@ -252,20 +248,6 @@
 		return () => controller.abort();
 	});
 
-	$effect(() => {
-		setTimeout(async () => {
-			try {
-				const module = await import('$lib/components/TastingNotesRadar.svelte');
-				TastingNotesRadar = module.default;
-				radarComponentLoading = false;
-			} catch (error) {
-				console.error('Failed to load radar component:', error);
-				radarComponentLoading = false;
-			}
-		}, 250);
-	});
-
-	let tastingNotes = $derived(parseTastingNotes(coffee.ai_tasting_notes));
 	let priceTiers = $derived(parsePriceTiers(coffee.price_tiers));
 	let displayPrice = $derived(getDisplayPrice(coffee));
 	let priceText = $derived(
@@ -305,12 +287,14 @@
 		return 'Availability unknown';
 	});
 	let supplierName = $derived(formatSourceName(coffee.source) || 'Unknown supplier');
+	let isMember = $derived(
+		checkRole((page.data?.auth as PriceHistoryAuth | undefined)?.role ?? undefined, 'member')
+	);
 	// ADR-005: Parchment sends the processing fields to members only, so their absence is the
 	// free or visitor view unless the signed-in account is a member.
 	let processingAccess = $derived.by((): 'full' | 'partial' | 'locked' => {
 		if (hasProcessingDetails(coffee)) return 'full';
-		const role = (page.data?.auth as PriceHistoryAuth | undefined)?.role;
-		return checkRole(role ?? undefined, 'member') ? 'partial' : 'locked';
+		return isMember ? 'partial' : 'locked';
 	});
 	let processLine = $derived(processingLine(coffee));
 	let proofBadges = $derived.by(() => {
@@ -320,18 +304,6 @@
 			methodListed: processingFacts(coffee).method !== null,
 			processingDetails: processingAccess === 'full'
 		});
-	});
-	let tastingPreview = $derived.by(() => {
-		if (!tastingNotes) return [];
-		return [
-			tastingNotes.flavor,
-			tastingNotes.acidity,
-			tastingNotes.sweetness,
-			tastingNotes.body,
-			tastingNotes.fragrance_aroma
-		]
-			.filter((note) => note?.tag)
-			.slice(0, 3);
 	});
 	let availableDetailTabs = $derived(
 		detailTabs.filter((tab) => tab.id !== 'matches' || showSimilarComparisonAction)
@@ -467,20 +439,7 @@
 				</div>
 			</div>
 
-			{#if tastingPreview.length > 0}
-				<div class="flex flex-wrap gap-x-3 gap-y-1.5" aria-label="Tasting preview">
-					{#each tastingPreview as note}
-						<span class="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
-							<span
-								class="h-2 w-2 rounded-full ring-1 ring-line"
-								style:background-color={note.color}
-							></span>
-							{note.tag}
-							{note.score ? `(${note.score}/5)` : ''}
-						</span>
-					{/each}
-				</div>
-			{/if}
+			<FlavorNoteLine {coffee} />
 
 			{#if !compact && coffee.ai_description}
 				<p
@@ -903,41 +862,9 @@
 						</aside>
 					</div>
 				{:else if activeTab === 'taste-process'}
-					<ProcessingPanel {coffee} access={processingAccess} />
-					<div
-						class="mt-4 grid gap-4 {tastingPreview.length > 0
-							? 'lg:grid-cols-[minmax(0,1fr)_20rem]'
-							: ''}"
-					>
-						{#if tastingPreview.length > 0}
-							<div class="rounded-lg border border-line bg-surface-panel p-4">
-								<p class="text-xs font-semibold text-muted">Tasting cues</p>
-								<div class="mt-3 flex flex-wrap gap-2">
-									{#each tastingPreview as note}
-										<span
-											class="rounded-full bg-accent-subtle/15 px-3 py-1.5 text-sm font-medium text-ink"
-										>
-											{note.tag}
-											{note.score ? `(${note.score}/5)` : ''}
-										</span>
-									{/each}
-								</div>
-							</div>
-						{/if}
-						<div class="rounded-lg border border-line bg-surface-panel p-4">
-							<p class="text-xs font-semibold text-muted">Tasting profile</p>
-							<div class="mt-3">
-								{#if tastingNotes}
-									{#if radarComponentLoading}
-										<ChartSkeleton height="280px" title="Loading tasting profile..." />
-									{:else if TastingNotesRadar}
-										<TastingNotesRadar {tastingNotes} size={280} responsive={true} lazy={true} />
-									{/if}
-								{:else}
-									<p class="text-sm text-muted">No structured tasting profile is available yet.</p>
-								{/if}
-							</div>
-						</div>
+					<div class="space-y-4">
+						<FlavorNotesPanel {coffee} locked={!isMember} />
+						<ProcessingPanel {coffee} access={processingAccess} />
 					</div>
 				{:else if activeTab === 'pricing'}
 					<div class="space-y-4">

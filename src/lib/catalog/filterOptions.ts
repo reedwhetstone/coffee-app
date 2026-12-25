@@ -1,3 +1,5 @@
+import type { FlavorFacetGroup } from '$lib/catalog/flavorNotes';
+
 /** Shapes returned by `/api/catalog/filters?counts=1` for the catalog filter controls. */
 
 export interface CatalogFacetCount {
@@ -59,4 +61,6 @@ export interface CatalogFilterOptions {
 	unstandardizedVarietyCount?: number | null;
 	/** Grade designations. Present only for callers who may use the grading filters. */
 	grades?: CatalogGradeEntry[];
+	/** Flavor groups, notes and counts. Absent for callers who may not filter on them. */
+	flavorGroups?: FlavorFacetGroup[];
 }

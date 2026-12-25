@@ -1,15 +1,13 @@
 <script lang="ts">
 	import CoffeeCard from '$lib/components/CoffeeCard.svelte';
 	import type { CoffeeCatalog } from '$lib/types/component.types';
-	import type { TastingNotes } from '$lib/types/coffee.types';
 
-	let { coffee, parseTastingNotes } = $props<{
+	let { coffee } = $props<{
 		coffee: CoffeeCatalog;
-		parseTastingNotes: (tastingNotesJson: string | null | object) => TastingNotes | null;
 	}>();
 </script>
 
-<CoffeeCard {coffee} {parseTastingNotes}>
+<CoffeeCard {coffee}>
 	{#snippet detailContent()}
 		<section aria-label="Portfolio detail">
 			<h3>Portfolio roast history</h3>

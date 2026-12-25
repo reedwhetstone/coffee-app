@@ -142,7 +142,7 @@ describe('repricing presentation contract', () => {
 			/Source-linked offers from specialty importers across retail and wholesale quantities,\s+ready to compare by origin, process, price, and evidence\./
 		);
 		expect(homepage).toContain('data.data.slice(0, 3)');
-		expect(homepage).toContain('<CoffeeCard {coffee} {parseTastingNotes} compact />');
+		expect(homepage).toContain('<CoffeeCard {coffee} compact />');
 		expect(homepage).not.toContain('Features');
 		expect(homepage).not.toContain('LazyLoad');
 	});

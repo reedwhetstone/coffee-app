@@ -19,7 +19,7 @@ type SdkCatalogItem = components['schemas']['CatalogItem'];
 // package will catch up in the next generated type publish.
 type HomepageCatalogPreviewFields = Pick<
 	Partial<CoffeeCatalog>,
-	'price_tiers' | 'ai_tasting_notes' | 'ai_description' | 'link' | 'wholesale'
+	'price_tiers' | 'flavor_notes' | 'ai_description' | 'link' | 'wholesale'
 >;
 type HomepageCatalogPreviewItem = SdkCatalogItem & HomepageCatalogPreviewFields;
 

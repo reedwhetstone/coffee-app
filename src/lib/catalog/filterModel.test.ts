@@ -522,3 +522,55 @@ describe('certification and farm or producer chips', () => {
 		]);
 	});
 });
+
+describe('flavor chips', () => {
+	const berry = {
+		code: 'berry',
+		label: 'Berry',
+		count: 3,
+		notes: [
+			{ code: 'berry', label: 'Berry', count: 1 },
+			{ code: 'blueberry', label: 'Blueberry', count: 2 }
+		]
+	};
+	const chips = (groups: (typeof berry)[] | null) =>
+		describeActiveCatalogFilters(
+			{
+				filters: { flavor_group: ['berry'], flavor_note: ['berry', 'blueberry'] },
+				showWholesale: true,
+				wholesaleOnly: false,
+				includeUnstocked: false
+			},
+			null,
+			null,
+			groups
+		);
+
+	it('tells a group from the note with the same name, and removes one at a time', () => {
+		expect(chips([berry]).map(({ id, label, remove }) => ({ id, label, remove }))).toEqual([
+			{
+				id: 'flavor_group:berry',
+				label: 'Flavor group: Berry',
+				remove: { kind: 'filter', key: 'flavor_group', value: [] }
+			},
+			{
+				id: 'flavor_note:berry',
+				label: 'Flavor: Berry (general)',
+				remove: { kind: 'filter', key: 'flavor_note', value: ['blueberry'] }
+			},
+			{
+				id: 'flavor_note:blueberry',
+				label: 'Flavor: Blueberry',
+				remove: { kind: 'filter', key: 'flavor_note', value: ['berry'] }
+			}
+		]);
+	});
+
+	it('still names each chip before the list has loaded', () => {
+		expect(chips(null).map((chip) => chip.label)).toEqual([
+			'Flavor group: Berry',
+			'Flavor: Berry',
+			'Flavor: Blueberry'
+		]);
+	});
+});

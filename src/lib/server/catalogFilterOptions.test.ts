@@ -308,7 +308,7 @@ describe('loadCatalogFilterOptions', () => {
 			stocked: 'true',
 			showWholesale: 'true',
 			country: 'Kenya',
-			include: 'taxonomy'
+			include: 'taxonomy,flavor'
 		});
 		// The country control's extra read does not need the standardized counts.
 		expect(facets).toHaveBeenCalledWith({ stocked: 'true', showWholesale: 'true' });
@@ -426,6 +426,76 @@ describe('loadCatalogFilterOptions', () => {
 		await expect(loadCatalogFilterOptions(client, url(''), freeAccount)).rejects.toThrow(
 			'Catalog facets request failed'
 		);
+	});
+
+	describe('flavor', () => {
+		const LINK = 'country=Kenya&flavor_group=berry&flavor_note=berry&flavor_note=lemon';
+		const flavors = {
+			groups: [
+				{
+					code: 'berry',
+					label: 'Berry',
+					count: 355,
+					notes: [
+						{ code: 'berry', label: 'Berry', count: 70 },
+						{ code: 'blueberry', label: 'Blueberry', count: 52 }
+					]
+				},
+				{
+					code: 'citrus',
+					label: 'Citrus',
+					count: 752,
+					notes: [{ code: 'lemon', label: 'Lemon', count: 198 }]
+				}
+			]
+		};
+		const facets = () => ({ values: {}, facets: {}, flavors });
+
+		it('returns the groups and notes from one read, which Parchment counts without the selection', async () => {
+			const { client, facets: read } = makeClient({ facets });
+			const result = await loadCatalogFilterOptions(client, url(LINK), member);
+
+			expect(result.flavorGroups).toEqual(flavors.groups);
+			const asked = read.mock.calls.filter(([query]) => String(query.include).includes('flavor'));
+			expect(asked).toHaveLength(1);
+			expect(asked[0][0]).toMatchObject({ flavorGroup: 'berry', flavorNote: ['berry', 'lemon'] });
+		});
+
+		it('sends a free account neither the filters nor the include, and returns nothing', async () => {
+			const { client, facets: read } = makeClient({ facets });
+			const result = await loadCatalogFilterOptions(client, url(LINK), freeAccount);
+
+			expect(read.mock.calls.length).toBeGreaterThan(0);
+			for (const [query] of read.mock.calls) {
+				for (const key of ['flavorNote', 'flavorGroup', 'include']) {
+					expect(query).not.toHaveProperty(key);
+				}
+			}
+			expect(result).not.toHaveProperty('flavorGroups');
+		});
+
+		it('keeps every other option, certifications included, while flavor notes are not available', async () => {
+			const { client, facets: read } = makeClient();
+			read.mockImplementation(async (query: Query) =>
+				String(query.include).includes('flavor')
+					? ({ data: undefined, error: { error: { code: 'schema_unavailable' } } } as never)
+					: {
+							data: {
+								values: {},
+								facets: {
+									countries: [{ value: 'Kenya', count: 85 }],
+									certifications: [{ value: 'Organic', count: 4 }]
+								}
+							},
+							error: null
+						}
+			);
+			const result = await loadCatalogFilterOptions(client, url(''), fullMember);
+
+			expect(result.facets.countries).toEqual([{ value: 'Kenya', count: 85 }]);
+			expect(result.facets.certifications).toEqual([{ value: 'Organic', count: 4 }]);
+			expect(result).not.toHaveProperty('flavorGroups');
+		});
 	});
 
 	describe('certification and farm or producer', () => {
@@ -611,7 +681,7 @@ describe('loadCatalogFilterOptions', () => {
 			expect(facets).toHaveBeenCalledWith({
 				stocked: 'true',
 				showWholesale: 'true',
-				include: 'taxonomy,grading,certification'
+				include: 'taxonomy,flavor,grading,certification'
 			});
 		});
 

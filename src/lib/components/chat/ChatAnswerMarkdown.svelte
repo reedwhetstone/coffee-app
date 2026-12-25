@@ -2,7 +2,6 @@
 	import { setContext, tick } from 'svelte';
 	import SvelteMarkdown from '@humanspeak/svelte-markdown';
 	import CoffeeCard from '$lib/components/CoffeeCard.svelte';
-	import { parseTastingNotes } from '$lib/utils/parseTastingNotes';
 	import {
 		coffeeReferencesThroughPart,
 		type CoffeeReference,
@@ -53,7 +52,6 @@
 	<div bind:this={detailRoot} class="not-prose">
 		<CoffeeCard
 			coffee={selected.coffee}
-			{parseTastingNotes}
 			detailOnly={true}
 			initialDetailsOpen={true}
 			showCatalogLink={true}

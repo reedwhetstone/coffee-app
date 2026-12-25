@@ -16,8 +16,7 @@ type ManualInventoryBatchReserveRequest =
 type RoastResource = components['schemas']['RoastListResource'];
 
 export type ParchmentInventoryProjection = Omit<InventoryResource, 'coffee_catalog'> & {
-	ai_tasting_notes: string | null;
-	coffee_catalog: (Record<string, unknown> & { ai_tasting_notes?: unknown }) | null;
+	coffee_catalog: Record<string, unknown> | null;
 	roast_profiles: Array<{
 		oz_in: number | null;
 		oz_out: number | null;
@@ -89,20 +88,7 @@ export function projectInventoryResource(
 	row: InventoryResource,
 	roastProfiles: ParchmentInventoryProjection['roast_profiles'] = []
 ): ParchmentInventoryProjection {
-	const aiTastingNotes = row.coffee_catalog?.ai_tasting_notes;
-
-	return {
-		...row,
-		ai_tasting_notes: aiTastingNotes ? JSON.stringify(aiTastingNotes) : null,
-		coffee_catalog:
-			row.coffee_catalog === null
-				? null
-				: {
-						...row.coffee_catalog,
-						ai_tasting_notes: aiTastingNotes ? JSON.stringify(aiTastingNotes) : null
-					},
-		roast_profiles: roastProfiles
-	};
+	return { ...row, roast_profiles: roastProfiles };
 }
 
 function projectManualBatchLifecycle(
@@ -384,7 +370,7 @@ export async function fetchParchmentInventoryProjection(
 
 	return inventory.map((row) => {
 		const fullCatalog = row.catalog_id === null ? undefined : catalogById.get(row.catalog_id);
-		const coffeeCatalog: (Record<string, unknown> & { ai_tasting_notes?: unknown }) | null =
+		const coffeeCatalog: Record<string, unknown> | null =
 			row.coffee_catalog === null && fullCatalog === undefined
 				? null
 				: {

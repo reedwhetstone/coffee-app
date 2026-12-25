@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types';
 	import { onMount } from 'svelte';
-	import { parseTastingNotes } from '$lib/utils/parseTastingNotes';
 
 	import Hero from '$lib/components/marketing/Hero.svelte';
 	import PersonaRouter from '$lib/components/marketing/PersonaRouter.svelte';
@@ -74,7 +73,7 @@
 
 				<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
 					{#each data.data.slice(0, 3) as coffee}
-						<CoffeeCard {coffee} {parseTastingNotes} compact />
+						<CoffeeCard {coffee} compact />
 					{/each}
 				</div>
 			</div>

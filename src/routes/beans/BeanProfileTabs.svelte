@@ -104,32 +104,6 @@
 		}
 	}
 
-	// Parse AI tasting notes
-	let aiTastingNotes = $derived((): TastingNotes | null => {
-		if (selectedBean.coffee_catalog?.ai_tasting_notes) {
-			try {
-				const parsed =
-					typeof selectedBean.coffee_catalog.ai_tasting_notes === 'string'
-						? JSON.parse(selectedBean.coffee_catalog.ai_tasting_notes)
-						: selectedBean.coffee_catalog.ai_tasting_notes;
-
-				// Validate structure
-				if (
-					parsed.body &&
-					parsed.flavor &&
-					parsed.acidity &&
-					parsed.sweetness &&
-					parsed.fragrance_aroma
-				) {
-					return parsed as TastingNotes;
-				}
-			} catch (error) {
-				console.warn('Failed to parse AI tasting notes:', error);
-			}
-		}
-		return null;
-	});
-
 	// Parse user cupping notes
 	let userTastingNotes = $derived((): TastingNotes | null => {
 		// Ensure this derives from selectedBean to trigger updates
@@ -455,7 +429,7 @@
 		{:else if currentTab === 'cupping'}
 			<CuppingTab
 				{selectedBean}
-				aiTastingNotes={aiTastingNotes()}
+				{role}
 				userTastingNotes={userTastingNotes()}
 				{canManagePortfolio}
 				onSave={handleCuppingSave}

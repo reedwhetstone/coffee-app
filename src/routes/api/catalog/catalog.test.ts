@@ -116,6 +116,38 @@ describe('/api/catalog route', () => {
 		);
 	});
 
+	it('leaves flavor filters out for a free account and says so', async () => {
+		const link =
+			'https://app.test/api/catalog?flavor_note=lemon&flavor_note=berry&flavor_group=berry&country=Kenya';
+		mockResolveCatalogCredentialMode.mockReturnValue('session');
+		const as = (role: string) =>
+			mockResolvePrincipal.mockResolvedValue({
+				isAuthenticated: true,
+				authKind: 'session',
+				primaryAppRole: role
+			});
+
+		as('viewer');
+		const denied = await GET(makeEvent(link));
+		expect(mockCatalogList.mock.calls[0][0]).toMatchObject({ country: 'Kenya' });
+		for (const key of ['flavorNote', 'flavorGroup']) {
+			expect(mockCatalogList.mock.calls[0][0]).not.toHaveProperty(key);
+		}
+		expect((await denied.json()).meta.notices).toEqual([
+			expect.objectContaining({
+				status: 403,
+				message: 'Filtering by flavor is available to members.',
+				deniedParams: ['flavorNote', 'flavorGroup']
+			})
+		]);
+
+		as('member');
+		await GET(makeEvent(link));
+		expect(mockCatalogList).toHaveBeenLastCalledWith(
+			expect.objectContaining({ flavorNote: ['lemon', 'berry'], flavorGroup: 'berry' })
+		);
+	});
+
 	it('leaves certification and farm filters out for a free account and says so', async () => {
 		const link =
 			'https://app.test/api/catalog?certification=Organic&grower=Finca%20A&grower_match=exact&grower_country=Colombia&country=Kenya';

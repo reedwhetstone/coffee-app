@@ -287,6 +287,12 @@ const docsPages: DocsPage[] = [
 							'Beta public contract. Returns cautious candidates, score dimensions, and price deltas, not canonical identity decisions.'
 						],
 						[
+							'GET /v1/catalog/flavor-notes',
+							'Signed-in session or API key on any plan with catalog:read',
+							'Flavor filters and label lookups',
+							'The fixed list of flavor groups and notes with their codes. For counts within a filtered catalog, call GET /v1/catalog/facets with include=flavor.'
+						],
+						[
 							'GET /v1/catalog/compare',
 							'Signed-in session (viewers 2 coffees; members and Parchment Intelligence 6) or API key with catalog:read (6)',
 							'Side-by-side lot comparison in the catalog, Cherry, and the CLI',
@@ -454,7 +460,7 @@ const docsPages: DocsPage[] = [
 					'GET /v1/catalog/map is the lightweight authorized spatial projection over the same visibility, filters, entitlement, and notice policy. It is not a second catalog search implementation.',
 					'GET /v1/catalog/proof-coverage returns aggregate proof-summary coverage for the visible catalog scope without raw evidence, supplier quotes, certification language, or row-level proof search leverage.',
 					'GET /v1/catalog/{id}/similar is the beta matching endpoint in the catalog family. It is not anonymous, and it should be presented as candidate discovery rather than accepted identity resolution.',
-					'GET /v1/catalog/compare returns a side-by-side comparison of 2 to 6 coffees at a chosen quantity: price at that quantity, tiers and minimum order, price versus the origin median, availability, origin, process, coffee, and tasting rows, each marked same, partial, or different. It requires a signed-in session or a catalog:read API key; viewers compare 2 coffees and members, Parchment Intelligence, and API keys compare up to 6.',
+					'GET /v1/catalog/compare returns a side-by-side comparison of 2 to 6 coffees at a chosen quantity: price at that quantity, tiers and minimum order, price versus the origin median, availability, origin, process, coffee, and tasting rows, each marked same, partial, or different. Pass include=flavor to add a flavor_notes row. It requires a signed-in session or a catalog:read API key; viewers compare 2 coffees and members, Parchment Intelligence, and API keys compare up to 6.',
 					'The coffee-app same-host /v1/* and /api/catalog-api routes are retired. Do not use them as compatibility paths.',
 					'GET /api/catalog on purveyors.io delegates to the same catalog resource for the first-party product, but it is an internal BFF adapter and not an external contract.'
 				],
@@ -471,6 +477,7 @@ const docsPages: DocsPage[] = [
 					'Full catalog rows include decaffeinated and decafMethod separately from farm processing, along with Purveyor Score fields and a nested process object. decafMethod is null when the supplier does not name a method. Null values stay null when the listing does not state a detail or has not been read yet. process.evidence_available reports whether a source passage is on file, without exposing raw evidence quotes in the public response.',
 					'The example below shows an API-key response. Bearer-session responses keep the same top-level shape. API-key requests additionally emit X-RateLimit-Limit, X-RateLimit-Remaining, and X-RateLimit-Reset for the shared account allowance.',
 					`Green keys can use the same public-data query capabilities as Origin and Enterprise. Green is capped at up to 25 items per read collection response and 200 requests per account per UTC calendar month. Aggregate responses such as facets and statistics use their own documented bounds. Atomic inventory batch receipts remain complete, up to their documented 50-item transaction bound, so reconciliation is never truncated. Every API plan remains public-catalog scoped unless a separate owner-bound scope or data entitlement applies.`,
+					'flavor_notes lists up to five flavors the supplier names, chosen from a fixed list of notes in groups, each with a code, a label and its group. An empty list means the listing names no flavor. Null means the listing has not been read yet. Member and admin sessions also receive flavor_passages: the supplier sentences behind those notes, split so the matched words can be marked.',
 					'Cookies are not part of the public API contract. Coffee-app can forward a resolved first-party session as a Bearer token.'
 				],
 				codeBlocks: [
@@ -592,6 +599,12 @@ const docsPages: DocsPage[] = [
 							'number',
 							'none',
 							'Advanced process facet. Minimum 0 to 1 score for how sure Purveyors is of its reading of the processing details. Available to member/admin sessions and customer API keys across every API plan.'
+						],
+						[
+							'flavorNote / flavorGroup',
+							'string (repeatable)',
+							'none',
+							'Coffees whose supplier names a flavor. Pass codes from GET /v1/catalog/flavor-notes. Several values, across both parameters, match a coffee with any of them, and combine with your other filters. A group and a note can share a code: flavorGroup=berry matches every berry note, flavorNote=berry matches listings that say only berry. Unknown codes return 400. Available to member/admin sessions and customer API keys across every API plan.'
 						],
 						['region', 'string', 'none', 'Partial match on region.'],
 						['cultivar_detail', 'string', 'none', 'Partial match on cultivar or variety detail.'],

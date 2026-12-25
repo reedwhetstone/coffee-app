@@ -12,7 +12,6 @@ type InventoryRoastSummary = Pick<
 
 /** Browser-facing projection returned by coffee-app's Parchment inventory BFF. */
 export type InventoryWithCatalog = Omit<InventoryResource, 'coffee_catalog'> & {
-	ai_tasting_notes: string | null;
 	coffee_catalog: CoffeeCatalog | null;
 	roast_profiles: InventoryRoastSummary[];
 };

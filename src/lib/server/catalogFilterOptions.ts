@@ -1,7 +1,8 @@
 import type { CatalogListQuery, ParchmentClient, components } from '@purveyors/sdk';
 import { toParchmentCatalogQuery, type CatalogQueryValue } from '$lib/catalog/parchmentQuery';
 import { readGrowerOptions } from '$lib/catalog/growers';
-import { stripUnentitledSourcingParams } from '$lib/server/catalogAccess';
+import { readFlavorFacet } from '$lib/catalog/flavorNotes';
+import { stripUnentitledFilterParams } from '$lib/server/catalogAccess';
 import type {
 	CatalogFacetCount,
 	CatalogFilterOptions,
@@ -24,7 +25,9 @@ import type {
  * - for callers who may filter by variety, the variety, species and drying
  *   vocabulary, and how many coffees carry no standardized variety;
  * - for callers who may filter by grade, the grade vocabulary, the grading
- *   counts, and how many coffees carry a cup score under each protocol.
+ *   counts, and how many coffees carry a cup score under each protocol;
+ * - for callers who may filter by flavor, the flavor groups and notes, which
+ *   Parchment always counts without the flavor selection itself.
  *
  * The response carries only what the controls read. Parchment's full facet set
  * is a few hundred kilobytes, most of it open text nobody picks from a list.
@@ -54,7 +57,7 @@ const NON_FILTER_QUERY_KEYS = new Set([
 	'tracked'
 ]);
 
-type OptInCounts = 'taxonomy' | 'grading' | 'certification';
+type OptInCounts = 'taxonomy' | 'grading' | 'certification' | 'flavor';
 
 /**
  * Controls that show counted options: the Parchment filter params each one
@@ -254,7 +257,7 @@ function pickOptionFacets(
 }
 
 export interface CatalogFilterOptionsAccess {
-	/** Structured process filters and the variety, species and drying vocabulary. */
+	/** Structured process and flavor filters, and the variety, species and drying vocabulary. */
 	canUseProcessFacets: boolean;
 	canUseDecafFilter: boolean;
 	/** Grading, certification and farm-or-producer filters. */
@@ -287,25 +290,28 @@ export async function loadCatalogFilterOptions(
 	url: URL,
 	access: CatalogFilterOptionsAccess
 ): Promise<CatalogFilterOptions> {
-	const filterQuery = stripUnentitledSourcingParams(toCatalogFilterQuery(url), access).query;
+	const filterQuery = stripUnentitledFilterParams(toCatalogFilterQuery(url), access).query;
 	// The website's locked control must not narrow counts through an unentitled
 	// URL, even if an upstream response includes more metadata than expected.
 	if (!access.canUseDecafFilter) delete filterQuery.decaf;
 	const entitled: OptInCounts[] = [
-		...(access.canUseProcessFacets ? (['taxonomy'] as const) : []),
+		...(access.canUseProcessFacets ? (['taxonomy', 'flavor'] as const) : []),
 		...(access.canUseAdvancedFilters ? (['grading', 'certification'] as const) : [])
 	];
-	// An API without the certification counts rejects the whole read for asking.
-	// Every other option is still worth showing, so ask again without them.
+	// An API without the flavor notes or certification counts rejects the whole
+	// read for asking. Every other option is still worth showing, so ask again
+	// without them, the newest first.
 	const readBase = async () => {
-		try {
-			const response = await readFacets(client, withCounts(filterQuery, entitled));
-			return { response, included: entitled };
-		} catch (error) {
-			if (!entitled.includes('certification')) throw error;
-			const included = entitled.filter((include) => include !== 'certification');
-			return { response: await readFacets(client, withCounts(filterQuery, included)), included };
+		let included = entitled;
+		for (const optional of ['flavor', 'certification'] as const) {
+			if (!included.includes(optional)) continue;
+			try {
+				return { response: await readFacets(client, withCounts(filterQuery, included)), included };
+			} catch {
+				included = included.filter((include) => include !== optional);
+			}
 		}
+		return { response: await readFacets(client, withCounts(filterQuery, included)), included };
 	};
 
 	// The vocabularies and the counts built from listing totals do not wait for
@@ -383,11 +389,13 @@ export async function loadCatalogFilterOptions(
 		}
 	}
 	if (scoreProtocols) facets.score_protocols = scoreProtocols;
+	const flavorGroups = access.canUseProcessFacets ? readFlavorFacet(base.response) : null;
 
 	return {
 		values,
 		facets,
 		...(vocabulary ? { vocabulary, unstandardizedVarietyCount } : {}),
-		...(grades ? { grades } : {})
+		...(grades ? { grades } : {}),
+		...(flavorGroups ? { flavorGroups } : {})
 	};
 }

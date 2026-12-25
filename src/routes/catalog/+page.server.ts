@@ -16,7 +16,8 @@ import {
 import { buildPublicMeta, resolvePublicPageSocialImage } from '$lib/seo/meta';
 import { createSchemaService } from '$lib/services/schemaService';
 import {
-	TAXONOMY_CODE_FILTER_KEYS,
+	FLAVOR_FILTER_KEYS,
+	LISTED_CODE_FILTER_KEYS,
 	catalogUrlStateToSearchState,
 	parseCatalogUrlState,
 	type CatalogUrlState
@@ -62,6 +63,8 @@ type ParchmentCatalogListQuery = CatalogListQuery & {
 	drying_method_code?: string[];
 	variety_code?: string[];
 	species_code?: string[];
+	flavor_note?: string[];
+	flavor_group?: string[];
 	grade_code?: string[];
 	peaberry?: 'true';
 	lab_analyzed?: 'true';
@@ -199,6 +202,8 @@ function buildParchmentCatalogQuery(
 	appendStringArrayParam(query, 'drying_method_code', searchState.dryingMethodCodes);
 	appendStringArrayParam(query, 'variety_code', searchState.varietyCodes);
 	appendStringArrayParam(query, 'species_code', searchState.speciesCodes);
+	appendStringArrayParam(query, 'flavor_note', searchState.flavorNotes);
+	appendStringArrayParam(query, 'flavor_group', searchState.flavorGroups);
 	appendStringArrayParam(query, 'grade_code', searchState.gradeCodes);
 	if (searchState.peaberry) query.peaberry = 'true';
 	if (searchState.labAnalyzed) query.lab_analyzed = 'true';
@@ -346,26 +351,37 @@ function stripPriceRangeFilter(state: CatalogUrlState): CatalogUrlState {
 	return { ...state, filters };
 }
 
-// Parchment rejects a variety, species or drying code that is not in its
+function stripFlavorFilters(state: CatalogUrlState): CatalogUrlState {
+	const filters = { ...state.filters };
+	for (const key of FLAVOR_FILTER_KEYS) delete filters[key];
+	return { ...state, filters };
+}
+
+// Parchment rejects a variety, species, drying or flavor code that is not in its
 // vocabulary (400 invalid_query) instead of returning an empty result. Codes in
 // the UI come from that vocabulary, so this only happens for a hand-edited or
 // outdated link. The error names one parameter and the codes it rejected.
 const TAXONOMY_PARAM_FILTER_KEYS: Readonly<
-	Record<string, (typeof TAXONOMY_CODE_FILTER_KEYS)[number]>
+	Record<string, (typeof LISTED_CODE_FILTER_KEYS)[number]>
 > = {
 	varietyCode: 'variety_code',
 	speciesCode: 'species_code',
-	dryingMethodCode: 'drying_method_code'
+	dryingMethodCode: 'drying_method_code',
+	flavorNote: 'flavor_note',
+	flavorGroup: 'flavor_group'
 };
 
 interface UnknownTaxonomyCodes {
-	filterKey: (typeof TAXONOMY_CODE_FILTER_KEYS)[number];
+	filterKey: (typeof LISTED_CODE_FILTER_KEYS)[number];
 	codes: Set<string>;
 }
 
 function readUnknownTaxonomyCodes(error: unknown): UnknownTaxonomyCodes | null {
 	if (!(error instanceof Error)) return null;
-	const match = /^Unknown (varietyCode|speciesCode|dryingMethodCode) ([^:]*)/.exec(error.message);
+	const match =
+		/^Unknown (varietyCode|speciesCode|dryingMethodCode|flavorNote|flavorGroup) ([^:]*)/.exec(
+			error.message
+		);
 	if (!match) return null;
 	return {
 		filterKey: TAXONOMY_PARAM_FILTER_KEYS[match[1]],
@@ -612,6 +628,7 @@ export const load: PageServerLoad = async (event) => {
 		: initialCatalogState;
 
 	let unrecognizedCodeFilters = false;
+	let flavorFiltersUnavailable = false;
 	try {
 		if (!trackedOnly || (trackedLotIdsForQuery !== null && trackedLotIdsForQuery.length > 0)) {
 			const client =
@@ -640,8 +657,18 @@ export const load: PageServerLoad = async (event) => {
 				try {
 					catalogBody = await listCatalog(effectiveCatalogState);
 				} catch (error) {
+					// The catalog itself is fine without its flavor notes, so show it
+					// without that filter instead of an unavailable page.
+					if (
+						isCatalogSchemaUnavailableError(error) &&
+						FLAVOR_FILTER_KEYS.some((key) => key in effectiveCatalogState.filters)
+					) {
+						effectiveCatalogState = stripFlavorFilters(effectiveCatalogState);
+						flavorFiltersUnavailable = true;
+						continue;
+					}
 					const unknown = readUnknownTaxonomyCodes(error);
-					if (!unknown || retries >= TAXONOMY_CODE_FILTER_KEYS.length) throw error;
+					if (!unknown || retries >= LISTED_CODE_FILTER_KEYS.length) throw error;
 					// Show the catalog without the unrecognized codes and say so,
 					// instead of failing the page.
 					effectiveCatalogState = stripUnknownTaxonomyCodes(effectiveCatalogState, unknown);
@@ -731,6 +758,7 @@ export const load: PageServerLoad = async (event) => {
 		catalogAccess,
 		catalogAccessNotice,
 		unrecognizedCodeFilters,
+		flavorFiltersUnavailable,
 		catalogSchemaUnavailable,
 		pagination: buildPagination(effectiveCatalogState, count ?? catalogResources.length),
 		meta: buildPublicMeta({

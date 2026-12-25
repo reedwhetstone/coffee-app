@@ -74,7 +74,7 @@ export const GET: RequestHandler = async (event) => {
 		return jsonResponse(body, { status, headers });
 	}
 
-	const { status, body, upstream, strippedFilters } = proxied;
+	const { status, body, upstream, strippedSourcing, strippedFlavor } = proxied;
 	forwardCatalogUpstreamHeaders(upstream, headers);
 
 	if (status >= 400) {
@@ -91,7 +91,8 @@ export const GET: RequestHandler = async (event) => {
 	// Say what was left out, so the page stops showing that filter as active.
 	const notice = createCatalogAccessDeniedNotice({
 		isAuthenticated: principal.isAuthenticated,
-		premiumDiscoveryParams: strippedFilters
+		processParams: strippedFlavor,
+		premiumDiscoveryParams: strippedSourcing
 	});
 	const legacyBody = {
 		data: canonical.data,

@@ -32,7 +32,6 @@
 	// Cast filtered data to the correct type for this page
 	let typedFilteredData = $derived($filteredData as unknown as InventoryWithCatalog[]);
 	import BeansPageSkeleton from '$lib/components/BeansPageSkeleton.svelte';
-	import type { TastingNotes } from '$lib/types/coffee.types';
 	import type {
 		InventoryWithCatalog,
 		CoffeeCatalog,
@@ -739,41 +738,6 @@
 			});
 		return () => controller.abort();
 	});
-
-	/**
-	 * Parses AI tasting notes JSON data safely
-	 * @param tastingNotesJson - JSON string from database
-	 * @returns Parsed tasting notes or null if invalid
-	 */
-	function parseTastingNotes(tastingNotesJson: string | null | object): TastingNotes | null {
-		if (!tastingNotesJson) return null;
-
-		try {
-			// Handle both string and object formats (Supabase jsonb can return either)
-			let parsed: TastingNotes;
-			if (typeof tastingNotesJson === 'string') {
-				parsed = JSON.parse(tastingNotesJson);
-			} else if (typeof tastingNotesJson === 'object') {
-				parsed = tastingNotesJson as TastingNotes;
-			} else {
-				return null;
-			}
-
-			// Validate that required properties exist
-			if (
-				parsed.body &&
-				parsed.flavor &&
-				parsed.acidity &&
-				parsed.sweetness &&
-				parsed.fragrance_aroma
-			) {
-				return parsed as TastingNotes;
-			}
-		} catch (error) {
-			console.warn('Failed to parse tasting notes:', error, 'Input:', tastingNotesJson);
-		}
-		return null;
-	}
 </script>
 
 <!-- Saving Operation Status -->
@@ -902,7 +866,6 @@
 						{#if coffee}
 							<CoffeeCard
 								{coffee}
-								{parseTastingNotes}
 								annotation={watchlistAnnotation(lot)}
 								tracked={trackedIds.has(lot.catalogId)}
 								onToggleTrack={handleToggleTrack}
@@ -1062,7 +1025,6 @@
 							<div id="portfolio-coffee-{bean.id}">
 								<CoffeeCard
 									{coffee}
-									{parseTastingNotes}
 									annotation={portfolioAnnotation(bean)}
 									showCatalogLink={bean.coffee_catalog?.public_coffee === true}
 									open={openCoffeeId === bean.id}
@@ -1117,7 +1079,6 @@
 				{#key linked.id}
 					<CoffeeCard
 						coffee={portfolioCoffee(linked)}
-						{parseTastingNotes}
 						detailOnly={true}
 						open={openCoffeeId === linked.id}
 						showCatalogLink={linked.coffee_catalog?.public_coffee === true}

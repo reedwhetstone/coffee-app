@@ -90,15 +90,65 @@ function createCoffee(overrides: Partial<CoffeeCatalog> = {}): CoffeeCatalog {
 	} as CoffeeCatalog;
 }
 
-function parseTastingNotes(input: string | null | object) {
-	return input && typeof input === 'object' ? (input as never) : null;
-}
+describe('CoffeeCard flavor notes', () => {
+	const note = (code: string, label: string, group: string, groupLabel: string) => ({
+		code,
+		label,
+		group: { code: group, label: groupLabel }
+	});
+	const notes = [
+		note('floral', 'Floral', 'floral', 'Floral'),
+		note('blueberry', 'Blueberry', 'berry', 'Berry'),
+		note('mandarin', 'Mandarin and tangerine', 'citrus', 'Citrus'),
+		note('brown_sugar', 'Brown sugar', 'sweet', 'Sugar and vanilla')
+	];
+
+	it('names the first three on the card and says how many more there are', () => {
+		render(CoffeeCard, { coffee: createCoffee({ flavor_notes: notes }) });
+		const line = screen.getByRole('list', { name: 'Flavor notes' });
+		expect(
+			within(line)
+				.getAllByRole('listitem')
+				.map((item) => item.textContent?.trim())
+		).toEqual(['Floral', 'Blueberry', 'Mandarin', '+1 more']);
+	});
+
+	it.each([
+		['the listing names none', { flavor_notes: [] }],
+		['it is not read yet', { flavor_notes: null }],
+		['they did not arrive', {}]
+	])('shows no line, and never the old AI tags, when %s', async (_state, fields) => {
+		const { container } = render(CoffeeCard, {
+			coffee: createCoffee(fields),
+			initialDetailsOpen: true
+		});
+		expect(screen.queryByRole('list', { name: 'Flavor notes' })).toBeNull();
+		await fireEvent.click(screen.getByRole('tab', { name: 'Taste & Process' }));
+		expect(screen.getByRole('region', { name: 'Flavor notes' })).toBeTruthy();
+		// createCoffee carries ai_tasting_notes tagged Silky, Peach, Bright and Panela.
+		expect(container.textContent).not.toMatch(/Silky|Bright|Panela|\/5\)/);
+		expect(container.querySelector('.tasting-radar')).toBeNull();
+	});
+
+	it('puts flavor above processing in the detail', async () => {
+		render(CoffeeCard, {
+			coffee: createCoffee({ flavor_notes: notes }),
+			initialDetailsOpen: true
+		});
+		await fireEvent.click(screen.getByRole('tab', { name: 'Taste & Process' }));
+		const flavor = screen.getByRole('region', { name: 'Flavor notes' });
+		const processing = screen.getByRole('region', { name: 'Processing' });
+		expect(
+			flavor.compareDocumentPosition(processing) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(within(flavor).getByText('Mandarin and tangerine')).toBeTruthy();
+	});
+});
 
 describe('CoffeeCard Purveyor Score hierarchy', () => {
 	it('shows sourcing essentials and Purveyor Score on the collapsed card', () => {
 		render(CoffeeCard, {
-			coffee: createCoffee(),
-			parseTastingNotes
+			coffee: createCoffee()
 		});
 
 		expect(screen.getByText('Process Lot')).toBeTruthy();
@@ -116,8 +166,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 				processing: 'Washed',
 				decaffeinated: true,
 				decafMethod: { code: 'swiss_water', label: 'Swiss Water' }
-			}),
-			parseTastingNotes
+			})
 		});
 
 		expect(screen.getByText('Washed')).toBeTruthy();
@@ -130,8 +179,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 				processing: 'Swiss Water Decaf',
 				decaffeinated: false,
 				decafMethod: null
-			}),
-			parseTastingNotes
+			})
 		});
 
 		expect(screen.getByText('Swiss Water Decaf')).toBeTruthy();
@@ -140,8 +188,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 
 	it('formats supplier slugs anywhere the card exposes the supplier name', async () => {
 		render(CoffeeCard, {
-			coffee: createCoffee({ source: 'smokin_beans' }),
-			parseTastingNotes
+			coffee: createCoffee({ source: 'smokin_beans' })
 		});
 
 		expect(screen.getByText('Smokin Beans')).toBeTruthy();
@@ -156,7 +203,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 	it('opens a tabbed slide-out with plain listing and processing facts', async () => {
 		render(CoffeeCard, {
 			coffee: createCoffee(),
-			parseTastingNotes,
 			showSimilarComparisonAction: true
 		});
 
@@ -198,7 +244,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 		}
 		async function openProcessing(coffee: CoffeeCatalog, auth: Record<string, unknown> | null) {
 			pageState.data = { auth };
-			const view = render(CoffeeCard, { coffee, parseTastingNotes });
+			const view = render(CoffeeCard, { coffee });
 			await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
 			const overview = screen.getByRole('dialog').textContent ?? '';
 			await fireEvent.click(screen.getByRole('tab', { name: /taste & process/i }));
@@ -260,8 +306,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 				drying_method: null,
 				processing_notes: null,
 				processing_disclosure_level: level
-			} as Partial<CoffeeCatalog>),
-			parseTastingNotes
+			} as Partial<CoffeeCatalog>)
 		});
 		await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
 		await fireEvent.click(screen.getByRole('tab', { name: /taste & process/i }));
@@ -281,8 +326,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 						{ code: 'african_bed', label: 'African beds', parent_code: 'raised_bed' }
 					]
 				}
-			} as never),
-			parseTastingNotes
+			} as never)
 		});
 
 		await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
@@ -297,7 +341,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 	});
 
 	it('shows the supplier variety text alone when nothing is standardized', async () => {
-		render(CoffeeCard, { coffee: createCoffee(), parseTastingNotes });
+		render(CoffeeCard, { coffee: createCoffee() });
 
 		await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
 
@@ -318,7 +362,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 		};
 
 		pageState.data = { auth: { role: 'viewer', ppiAccess: false } };
-		const viewer = render(CoffeeCard, { coffee: createCoffee(), parseTastingNotes });
+		const viewer = render(CoffeeCard, { coffee: createCoffee() });
 		await openPricing();
 		expect(screen.getByText('Member price history')).toBeTruthy();
 		expect(fetchSpy).not.toHaveBeenCalled();
@@ -330,7 +374,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 			{ role: 'member', ppiAccess: false }
 		]) {
 			pageState.data = { auth };
-			const view = render(CoffeeCard, { coffee: createCoffee(), parseTastingNotes });
+			const view = render(CoffeeCard, { coffee: createCoffee() });
 			await openPricing();
 			expect(screen.getByLabelText('Price history')).toBeTruthy();
 			view.unmount();
@@ -342,7 +386,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 
 		// An explicit catalog entitlement overrides the account default.
 		pageState.data = { auth: { role: 'member', ppiAccess: false } };
-		render(CoffeeCard, { coffee: createCoffee(), parseTastingNotes, canViewPriceHistory: false });
+		render(CoffeeCard, { coffee: createCoffee(), canViewPriceHistory: false });
 		await openPricing();
 		expect(screen.getByText('Member price history')).toBeTruthy();
 		pageState.data = {};
@@ -350,10 +394,9 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 	});
 
 	it('keeps one detail panel open at a time and closes it on an outside press', async () => {
-		render(CoffeeCard, { coffee: createCoffee({ id: 101, name: 'First Lot' }), parseTastingNotes });
+		render(CoffeeCard, { coffee: createCoffee({ id: 101, name: 'First Lot' }) });
 		render(CoffeeCard, {
-			coffee: createCoffee({ id: 102, name: 'Second Lot' }),
-			parseTastingNotes
+			coffee: createCoffee({ id: 102, name: 'Second Lot' })
 		});
 
 		await fireEvent.click(screen.getByRole('button', { name: /view details for first lot/i }));
@@ -378,7 +421,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 
 		render(CoffeeCard, {
 			coffee: createCoffee(),
-			parseTastingNotes,
 			showSimilarComparisonAction: true,
 			canUseBeanMatching: false
 		});
@@ -394,7 +436,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 	it('keeps compact cards tight while preserving the score language', () => {
 		render(CoffeeCard, {
 			coffee: createCoffee({ purveyor_score: 71, purveyor_score_tier: 'Strong' }),
-			parseTastingNotes,
 			compact: true
 		});
 
@@ -406,7 +447,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 	it('preserves wholesale visibility on catalog links for wholesale lots', () => {
 		render(CoffeeCard, {
 			coffee: createCoffee({ id: 42, wholesale: true }),
-			parseTastingNotes,
 			showCatalogLink: true,
 			initialDetailsOpen: true
 		});
@@ -419,7 +459,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 	it('keeps standard catalog links unchanged for non-wholesale lots', () => {
 		render(CoffeeCard, {
 			coffee: createCoffee({ id: 43, wholesale: false }),
-			parseTastingNotes,
 			showCatalogLink: true,
 			initialDetailsOpen: true
 		});
@@ -432,7 +471,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 	it('offers adding the coffee to the portfolio only when the surface allows it', () => {
 		const { unmount } = render(CoffeeCard, {
 			coffee: createCoffee({ id: 44 }),
-			parseTastingNotes,
 			initialDetailsOpen: true,
 			addToPortfolioHref: '/beans?modal=new&catalog_id=44'
 		});
@@ -444,7 +482,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 
 		render(CoffeeCard, {
 			coffee: createCoffee({ id: 44 }),
-			parseTastingNotes,
 			initialDetailsOpen: true
 		});
 		expect(screen.queryByRole('link', { name: /add to portfolio/i })).toBeNull();
@@ -454,7 +491,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 		const onToggleTrack = vi.fn();
 		render(CoffeeCard, {
 			coffee: createCoffee({ id: 45 }),
-			parseTastingNotes,
 			initialDetailsOpen: true,
 			addToPortfolioHref: '/beans?modal=new&catalog_id=45',
 			onToggleTrack
@@ -478,7 +514,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 
 		render(CoffeeCard, {
 			coffee: createCoffee({ name: longName }),
-			parseTastingNotes,
 			initialDetailsOpen: true,
 			detailCloseLabel: 'Back to map',
 			onDetailClose
@@ -518,7 +553,6 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 		const name = 'Focus-leaving coffee';
 		render(CoffeeCard, {
 			coffee: createCoffee({ name }),
-			parseTastingNotes,
 			initialDetailsOpen: true
 		});
 
@@ -530,8 +564,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 
 	it('renders page-specific detail content inside the canonical pop-out shell', async () => {
 		render(CoffeeCardDetailContentHarness, {
-			coffee: createCoffee(),
-			parseTastingNotes
+			coffee: createCoffee()
 		});
 
 		await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
@@ -557,7 +590,7 @@ describe('catalog summary detail hydration', () => {
 		const loadDetails = vi
 			.fn()
 			.mockResolvedValue(createCoffee({ ai_description: 'Full demand-loaded detail' }));
-		render(CoffeeCard, { coffee: summary, parseTastingNotes, loadDetails });
+		render(CoffeeCard, { coffee: summary, loadDetails });
 		expect(loadDetails).not.toHaveBeenCalled();
 		await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
 		expect(await screen.findAllByText('Full demand-loaded detail')).not.toHaveLength(0);
@@ -581,7 +614,7 @@ describe('catalog summary detail hydration', () => {
 			const loadDetails = vi
 				.fn()
 				.mockResolvedValue(createCoffee({ ai_description: 'Full demand-loaded detail' }));
-			render(CoffeeCard, { coffee: summary, parseTastingNotes, loadDetails });
+			render(CoffeeCard, { coffee: summary, loadDetails });
 			const opener = screen.getByRole('button', { name: /view details for process lot/i });
 
 			// Passing over the card is not enough.
@@ -626,7 +659,6 @@ describe('catalog summary detail hydration', () => {
 			.mockResolvedValue(createCoffee({ ai_description: 'Recovered details' }));
 		render(CoffeeCard, {
 			coffee: summary,
-			parseTastingNotes,
 			loadDetails,
 			initialDetailsOpen: true
 		});
@@ -653,7 +685,6 @@ describe('catalog summary detail hydration', () => {
 					cuppingNotes: false
 				}
 			},
-			parseTastingNotes,
 			loadDetails,
 			initialDetailsOpen: true
 		});
@@ -666,7 +697,6 @@ describe('catalog summary detail hydration', () => {
 		const onDetailOpen = vi.fn();
 		render(CoffeeCard, {
 			coffee: createCoffee({ id: 7, name: 'Ethiopia Guji' }),
-			parseTastingNotes,
 			onDetailOpen,
 			cardAction: {
 				label: 'Roast',
@@ -685,7 +715,7 @@ describe('catalog summary detail hydration', () => {
 	});
 
 	it('draws no action link unless one is given', () => {
-		render(CoffeeCard, { coffee: createCoffee(), parseTastingNotes });
+		render(CoffeeCard, { coffee: createCoffee() });
 
 		expect(screen.queryByRole('link', { name: /Roast/ })).toBeNull();
 	});
@@ -695,7 +725,6 @@ describe('catalog summary detail hydration', () => {
 		const onDetailClose = vi.fn();
 		const props = {
 			coffee: createCoffee({ id: 7, name: 'Ethiopia Guji' }),
-			parseTastingNotes,
 			onDetailOpen,
 			onDetailClose
 		};
@@ -720,7 +749,7 @@ describe('catalog summary detail hydration', () => {
 	});
 
 	it('opens at once when its owner says it is open on arrival', () => {
-		render(CoffeeCard, { coffee: createCoffee(), parseTastingNotes, open: true });
+		render(CoffeeCard, { coffee: createCoffee(), open: true });
 
 		expect(screen.getByRole('dialog')).toBeTruthy();
 	});
@@ -733,8 +762,7 @@ it('recalculates coffee cost at quantity breaks without falling back below minim
 				{ min_lbs: 5, price: 8.5 },
 				{ min_lbs: 10, price: 6 }
 			]
-		}),
-		parseTastingNotes
+		})
 	});
 	await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
 	await fireEvent.click(screen.getByRole('tab', { name: /pricing/i }));

@@ -36,6 +36,9 @@ export const PREMIUM_DISCOVERY_QUERY_KEYS = [
 	'grower'
 ] as const;
 
+/** Parchment's params for the flavor filter (ADR-021), under the process filters' gate. */
+export const FLAVOR_PARCHMENT_PARAMS = ['flavorNote', 'flavorGroup'] as const;
+
 /** Parchment's params for the certification and farm-or-producer filters. */
 export const SOURCING_PARCHMENT_PARAMS = [
 	'certification',

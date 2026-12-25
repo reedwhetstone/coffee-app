@@ -15,7 +15,6 @@
 		SourcingBriefMatchSummary
 	} from '$lib/procurement/sourcingBriefPresentation';
 
-	import type { TastingNotes } from '$lib/types/coffee.types';
 	import type { CoffeeCatalog } from '$lib/types/component.types';
 	import { pageChatContext } from '$lib/stores/pageContextStore.svelte';
 	import { compareSelection } from '$lib/stores/compareSelection.svelte';
@@ -362,7 +361,12 @@
 		includeUnstocked: $filterStore.includeUnstocked
 	});
 	let activeFilters = $derived(
-		describeActiveCatalogFilters(filterSnapshot, $filterStore.vocabulary, $filterStore.grades)
+		describeActiveCatalogFilters(
+			filterSnapshot,
+			$filterStore.vocabulary,
+			$filterStore.grades,
+			$filterStore.flavorGroups
+		)
 	);
 	let panelFilterCount = $derived(activeFilters.filter((filter) => filter.inPanel).length);
 
@@ -721,34 +725,6 @@
 			}
 		}
 	}
-
-	function parseTastingNotes(tastingNotesJson: string | null | object): TastingNotes | null {
-		if (!tastingNotesJson) return null;
-
-		try {
-			let parsed: Partial<TastingNotes> & Record<string, unknown>;
-			if (typeof tastingNotesJson === 'string') {
-				parsed = JSON.parse(tastingNotesJson);
-			} else if (typeof tastingNotesJson === 'object') {
-				parsed = tastingNotesJson as Record<string, unknown>;
-			} else {
-				return null;
-			}
-
-			if (
-				parsed.body &&
-				parsed.flavor &&
-				parsed.acidity &&
-				parsed.sweetness &&
-				parsed.fragrance_aroma
-			) {
-				return parsed as TastingNotes;
-			}
-		} catch (error) {
-			console.warn('Failed to parse tasting notes:', error, 'Input:', tastingNotesJson);
-		}
-		return null;
-	}
 </script>
 
 {#snippet catalogResults(layout: 'grid' | 'rail')}
@@ -770,7 +746,6 @@
 		{deepLinkCoffeeId}
 		filteredDataLength={$filteredData.length}
 		{displayLimit}
-		{parseTastingNotes}
 		{getCardPriceContext}
 		{catalogCoffeeId}
 		{catalogCoffeeCardKey}
@@ -843,8 +818,19 @@
 			>
 				<h2 class="text-sm font-semibold">A filter in this link was not applied</h2>
 				<p class="mt-1 text-sm">
-					It names a variety, species or drying method the catalog does not recognize. Choose one
-					from the filters to narrow these results.
+					It names a variety, species, drying method or flavor the catalog does not recognize.
+					Choose one from the filters to narrow these results.
+				</p>
+			</div>
+		{/if}
+
+		{#if data.flavorFiltersUnavailable}
+			<div
+				class="rounded-lg border border-warning/30 bg-warning-subtle px-4 py-3 text-warning-strong"
+			>
+				<h2 class="text-sm font-semibold">The flavor filter in this link was not applied</h2>
+				<p class="mt-1 text-sm">
+					Filtering by flavor is unavailable right now. Your other filters still apply.
 				</p>
 			</div>
 		{/if}
@@ -920,7 +906,6 @@
 				{#snippet coffeeDetail(coffee: CoffeeCatalog, onClose: () => void)}
 					<CoffeeCard
 						{coffee}
-						{parseTastingNotes}
 						showSimilarComparisonAction={true}
 						{canUseBeanMatching}
 						{canViewPriceHistory}

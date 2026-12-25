@@ -31,6 +31,39 @@ const sourcing = [
 		processing_site: 'Beneficio San Miguel'
 	}
 ];
+// Invented listings: every caller sees the notes, members also see the supplier's sentence.
+const flavorGroups: { code: string; label: string; notes: Record<string, string> }[] = [
+	{ code: 'berry', label: 'Berry', notes: { berry: 'Berry', blueberry: 'Blueberry' } },
+	{ code: 'nutty', label: 'Nuts', notes: { almond: 'Almond' } }
+];
+const flavors = [
+	{
+		codes: ['almond'],
+		segments: [
+			{ text: 'A quiet cup with roasted ', code: null },
+			{ text: 'almond', code: 'almond' },
+			{ text: '.', code: null }
+		]
+	},
+	{
+		codes: ['blueberry'],
+		segments: [
+			{ text: 'Our fixture lot opens with ripe ', code: null },
+			{ text: 'blueberries', code: 'blueberry' },
+			{ text: ' and stays sweet.', code: null }
+		]
+	}
+];
+const flavorOf = (code: string) => {
+	const group = flavorGroups.find((entry) => code in entry.notes)!;
+	return {
+		code,
+		label: group.notes[code],
+		group: { code: group.code, label: group.label }
+	};
+};
+const flavorCount = (matches: (code: string) => boolean) =>
+	flavors.filter(({ codes }) => codes.some(matches)).length;
 const growerNames = [
 	{ name: 'Beneficio San Miguel', country: 'Guatemala', kinds: ['mill'], count: 9 },
 	{ name: 'Finca La Esperanza', country: 'Colombia', kinds: ['farm'], count: 4 },
@@ -60,8 +93,10 @@ const upstream = createServer(async (req, res) => {
 	if (
 		isViewer &&
 		path.startsWith('/v1/catalog') &&
-		(/certification|growers/.test(include) ||
-			['certification', 'grower', 'growerMatch', 'growerCountry'].some((key) => params.has(key)))
+		(/certification|growers|flavor/.test(include) ||
+			['certification', 'grower', 'growerMatch', 'growerCountry', 'flavorNote', 'flavorGroup'].some(
+				(key) => params.has(key)
+			))
 	) {
 		res.statusCode = 403;
 		return send({ error: { code: 'entitlement_required', message: 'Members only' } });
@@ -78,6 +113,22 @@ const upstream = createServer(async (req, res) => {
 						]
 					}
 				: {},
+			...(include.includes('flavor')
+				? {
+						flavors: {
+							groups: flavorGroups.map(({ code, label, notes }) => ({
+								code,
+								label,
+								count: flavorCount((note) => note in notes),
+								notes: Object.entries(notes).map(([note, name]) => ({
+									code: note,
+									label: name,
+									count: flavorCount((entry) => entry === note)
+								}))
+							}))
+						}
+					}
+				: {}),
 			...(include.includes('growers')
 				? { growers: { suggestions: growerNames, unnamed_coffee_count: 12 } }
 				: {})
@@ -88,8 +139,19 @@ const upstream = createServer(async (req, res) => {
 		const wanted = params.getAll('certification');
 		const grower = params.get('grower');
 		const countries = params.getAll('growerCountry');
+		const flavorNotes = params.getAll('flavorNote');
+		const flavorGroupCodes = params.getAll('flavorGroup');
 		const data = coffees
-			.map((c, i) => ({ ...c, ...(isMember ? sourcing[i] : {}) }))
+			.map((c, i) => ({
+				...c,
+				flavor_notes: flavors[i].codes.map(flavorOf),
+				...(isMember
+					? {
+							...sourcing[i],
+							flavor_passages: [{ field: 'cupping_notes', segments: flavors[i].segments }]
+						}
+					: {})
+			}))
 			.filter((c, i) => {
 				const { certifications, ...names } = sourcing[i];
 				const named = Object.values(names).some((name) =>
@@ -100,6 +162,13 @@ const upstream = createServer(async (req, res) => {
 				return (
 					c.name.toLowerCase().includes((params.get('name') || '').toLowerCase()) &&
 					(wanted.length === 0 || wanted.some((label) => certifications?.includes(label))) &&
+					(flavorNotes.length + flavorGroupCodes.length === 0 ||
+						flavors[i].codes
+							.map(flavorOf)
+							.some(
+								(note) =>
+									flavorNotes.includes(note.code) || flavorGroupCodes.includes(note.group.code)
+							)) &&
 					(!grower || (named && (countries.length === 0 || countries.includes(c.country))))
 				);
 			});

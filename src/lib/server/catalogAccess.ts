@@ -1,6 +1,8 @@
 import type { ApiPlan, RequestPrincipal } from '$lib/server/principal';
 import { checkRole, type UserRole } from '$lib/types/auth.types';
+import { FLAVOR_FILTER_KEYS } from '$lib/catalog/urlState';
 import {
+	FLAVOR_PARCHMENT_PARAMS,
 	PREMIUM_DISCOVERY_FILTER_KEYS,
 	PREMIUM_DISCOVERY_QUERY_KEYS,
 	SOURCING_PARCHMENT_PARAMS
@@ -56,7 +58,9 @@ export const PROCESS_FACET_FILTER_KEYS = [
 	// ADR-018 standardized variety, species and drying filters share this gate.
 	'drying_method_code',
 	'variety_code',
-	'species_code'
+	'species_code',
+	// ADR-021 flavor notes and groups too.
+	...FLAVOR_FILTER_KEYS
 ] as const;
 
 export { PREMIUM_DISCOVERY_FILTER_KEYS };
@@ -134,21 +138,31 @@ export function getRequestedPremiumDiscoveryParams(searchParams: URLSearchParams
 	return PREMIUM_DISCOVERY_QUERY_KEYS.filter((key) => hasNonEmptyParamValue(searchParams, key));
 }
 
+export type CatalogParamAccess = Pick<
+	CatalogAccessCapabilities,
+	'canUseAdvancedFilters' | 'canUseProcessFacets'
+>;
+
 /**
- * Drops the certification and farm-or-producer params for a caller who may not
- * use them, and names the filters dropped. Parchment answers a signed-in
+ * Drops the certification, farm-or-producer and flavor params for a caller who
+ * may not use them, and names the filters dropped. Parchment can answer a
  * request carrying them with a 403 for the whole request, so they are removed
  * before the call.
  */
-export function stripUnentitledSourcingParams<T>(
+export function stripUnentitledFilterParams<T>(
 	query: Record<string, T>,
-	access: Pick<CatalogAccessCapabilities, 'canUseAdvancedFilters'>
-): { query: Record<string, T>; stripped: string[] } {
-	if (access.canUseAdvancedFilters) return { query, stripped: [] };
-	const params: readonly string[] = SOURCING_PARCHMENT_PARAMS;
+	access: CatalogParamAccess
+): { query: Record<string, T>; strippedSourcing: string[]; strippedFlavor: string[] } {
+	const denied = new Set<string>([
+		...(access.canUseAdvancedFilters ? [] : SOURCING_PARCHMENT_PARAMS),
+		...(access.canUseProcessFacets ? [] : FLAVOR_PARCHMENT_PARAMS)
+	]);
+	const dropped = (keys: readonly string[]) =>
+		keys.filter((key) => denied.has(key) && key in query);
 	return {
-		query: Object.fromEntries(Object.entries(query).filter(([key]) => !params.includes(key))),
-		stripped: ['certification', 'grower'].filter((key) => key in query)
+		query: Object.fromEntries(Object.entries(query).filter(([key]) => !denied.has(key))),
+		strippedSourcing: dropped(['certification', 'grower']),
+		strippedFlavor: dropped(FLAVOR_PARCHMENT_PARAMS)
 	};
 }
 
@@ -181,6 +195,11 @@ export function createCatalogAccessDeniedNotice(input: {
 		authMessage = 'Structured process filters require a member account.';
 		entitlementMessage =
 			'Structured process filters are available to members and customer API keys.';
+		const flavorParams: readonly string[] = [...FLAVOR_FILTER_KEYS, ...FLAVOR_PARCHMENT_PARAMS];
+		if (processParams.every((param) => flavorParams.includes(param))) {
+			authMessage = 'Filtering by flavor requires a member account.';
+			entitlementMessage = 'Filtering by flavor is available to members.';
+		}
 	} else if (
 		premiumDiscoveryParams.length > 0 &&
 		processParams.length === 0 &&
