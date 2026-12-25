@@ -51,6 +51,7 @@ export interface CatalogAccessDeniedNotice {
 export const PROCESS_FACET_FILTER_KEYS = [
 	'processing_base_method',
 	'fermentation_type',
+	'fermentation_time',
 	'process_additive',
 	'has_additives',
 	'processing_disclosure_level',

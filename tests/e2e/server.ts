@@ -64,6 +64,62 @@ const flavorOf = (code: string) => {
 };
 const flavorCount = (matches: (code: string) => boolean) =>
 	flavors.filter(({ codes }) => codes.some(matches)).length;
+// Members only: one stated range, and one single time with nothing to confirm it.
+const processes = [
+	{
+		processing_base_method: 'Washed',
+		processing_disclosure_level: 'high_detail',
+		process_additives: null,
+		fermentation_duration_hours: 12,
+		fermentation_hours_min: 12,
+		fermentation_hours_max: 36
+	},
+	{
+		processing_base_method: 'Natural',
+		processing_disclosure_level: 'high_detail',
+		process_additives: ['yeast', 'fruit'],
+		fermentation_duration_hours: 96,
+		fermentation_hours_min: 96,
+		fermentation_hours_max: 96
+	}
+];
+/** The choices each coffee matches, by index. */
+const fermentationTimes = [['under_1_day', '1_to_3_days'], ['3_days_or_more']];
+const processCounts = {
+	fermentation_times: ['under_1_day', '1_to_3_days', '3_days_or_more'].map((value) => ({
+		value,
+		label: value,
+		count: fermentationTimes.filter((times) => times.includes(value)).length
+	})),
+	added_ingredients: {
+		any: 1,
+		none: 0,
+		ingredients: ['fruit', 'yeast', 'hops'].map((value) => ({
+			value,
+			label: value,
+			count: value === 'hops' ? 0 : 1
+		}))
+	}
+};
+const comparisonRow = (key: string, label: string, values: (string | null)[]) => ({
+	key,
+	group: 'Process',
+	label,
+	values,
+	relation: 'different',
+	bestLotIds: []
+});
+const memberComparison = {
+	...comparisonFixture,
+	rows: [
+		...comparisonFixture.rows,
+		comparisonRow('fermentation_time', 'Fermentation time', [
+			'12 to 36 hours',
+			'4 days (96 hours)'
+		]),
+		comparisonRow('added_ingredients', 'Added ingredients', [null, 'Yeast, fruit'])
+	]
+};
 const growerNames = [
 	{ name: 'Beneficio San Miguel', country: 'Guatemala', kinds: ['mill'], count: 9 },
 	{ name: 'Finca La Esperanza', country: 'Colombia', kinds: ['farm'], count: 4 },
@@ -93,10 +149,16 @@ const upstream = createServer(async (req, res) => {
 	if (
 		isViewer &&
 		path.startsWith('/v1/catalog') &&
-		(/certification|growers|flavor/.test(include) ||
-			['certification', 'grower', 'growerMatch', 'growerCountry', 'flavorNote', 'flavorGroup'].some(
-				(key) => params.has(key)
-			))
+		(/certification|growers|flavor|process/.test(include) ||
+			[
+				'certification',
+				'grower',
+				'growerMatch',
+				'growerCountry',
+				'flavorNote',
+				'flavorGroup',
+				'fermentationTime'
+			].some((key) => params.has(key)))
 	) {
 		res.statusCode = 403;
 		return send({ error: { code: 'entitlement_required', message: 'Members only' } });
@@ -129,6 +191,7 @@ const upstream = createServer(async (req, res) => {
 						}
 					}
 				: {}),
+			...(include.includes('process') ? { process: processCounts } : {}),
 			...(include.includes('growers')
 				? { growers: { suggestions: growerNames, unnamed_coffee_count: 12 } }
 				: {})
@@ -139,6 +202,7 @@ const upstream = createServer(async (req, res) => {
 		const wanted = params.getAll('certification');
 		const grower = params.get('grower');
 		const countries = params.getAll('growerCountry');
+		const times = params.getAll('fermentationTime');
 		const flavorNotes = params.getAll('flavorNote');
 		const flavorGroupCodes = params.getAll('flavorGroup');
 		const data = coffees
@@ -148,6 +212,7 @@ const upstream = createServer(async (req, res) => {
 				...(isMember
 					? {
 							...sourcing[i],
+							...processes[i],
 							flavor_passages: [{ field: 'cupping_notes', segments: flavors[i].segments }]
 						}
 					: {})
@@ -162,6 +227,7 @@ const upstream = createServer(async (req, res) => {
 				return (
 					c.name.toLowerCase().includes((params.get('name') || '').toLowerCase()) &&
 					(wanted.length === 0 || wanted.some((label) => certifications?.includes(label))) &&
+					(times.length === 0 || times.some((time) => fermentationTimes[i].includes(time))) &&
 					(flavorNotes.length + flavorGroupCodes.length === 0 ||
 						flavors[i].codes
 							.map(flavorOf)
@@ -200,7 +266,10 @@ const upstream = createServer(async (req, res) => {
 				apiScopes: []
 			});
 		if (path === '/v1/catalog/compare' && url.searchParams.get('ids') === '1,2')
-			return send({ data: comparisonFixture });
+			return send({
+				data: isViewer ? comparisonFixture : memberComparison,
+				meta: { maxLots: isViewer ? 2 : 6 }
+			});
 		const result = mallard(id, url, req.method!, body);
 		if (result !== undefined) return send(result);
 		const root = '/v1/conversation/workspaces';

@@ -1,7 +1,7 @@
 import { sanitizeTree } from './catalog';
 import type { UINode } from './catalog';
 import type { CatalogComparison, ComparisonRow } from '$lib/catalog/compareTypes';
-import { NO_FLAVOR_NOTES, comparisonRowLabel, comparisonText } from '$lib/catalog/compareDisplay';
+import { NO_FLAVOR_NOTES, comparisonText } from '$lib/catalog/compareDisplay';
 import { formatSourceName } from '$lib/utils/formatters';
 import type { UITreeBlock } from '$lib/types/genui';
 
@@ -51,7 +51,7 @@ export function buildCompareBrief(
 		...lots.map((lot) => ({ key: `lot${lot.id}`, label: lot.name.slice(0, 60) }))
 	];
 	const rows = comparison.rows.map((row) => {
-		const record: Record<string, string> = { fact: comparisonRowLabel(row) };
+		const record: Record<string, string> = { fact: row.label };
 		lots.forEach((lot) => {
 			const source = comparison.lots.findIndex((candidate) => candidate.id === lot.id);
 			record[`lot${lot.id}`] = formatValue(row, row.values[source] ?? null, unit);

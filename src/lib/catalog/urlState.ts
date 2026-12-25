@@ -43,6 +43,8 @@ export interface CatalogSearchState {
 	decaf?: boolean;
 	processingBaseMethod?: string;
 	fermentationType?: string;
+	/** Codes of the fermentation time choices; a coffee matches any of them. */
+	fermentationTimes?: string[];
 	processAdditive?: string;
 	hasAdditives?: boolean;
 	processingDisclosureLevel?: string;
@@ -120,7 +122,8 @@ export const FLAVOR_FILTER_KEYS = ['flavor_note', 'flavor_group'] as const;
 /** Filters whose codes Parchment checks against a list and rejects when unknown. */
 export const LISTED_CODE_FILTER_KEYS = [
 	...TAXONOMY_CODE_FILTER_KEYS,
-	...FLAVOR_FILTER_KEYS
+	...FLAVOR_FILTER_KEYS,
+	'fermentation_time'
 ] as const;
 /**
  * Green coffee grading filters (ADR-016): grade designations, the peaberry and
@@ -200,6 +203,7 @@ const FILTER_SERIALIZATION_ORDER = [
 	'processing',
 	'processing_base_method',
 	'fermentation_type',
+	'fermentation_time',
 	'process_additive',
 	'has_additives',
 	'processing_disclosure_level',
@@ -314,8 +318,8 @@ export function parseCatalogUrlState(url: URL, routeId = '/catalog'): CatalogUrl
 		}
 	}
 
-	// Flavor codes are lower case, and a link typed by hand may join them with commas.
-	for (const key of FLAVOR_FILTER_KEYS) {
+	// These codes are lower case, and a link typed by hand may join them with commas.
+	for (const key of [...FLAVOR_FILTER_KEYS, 'fermentation_time']) {
 		const typed = filters[key];
 		if (!Array.isArray(typed)) continue;
 		const codes = typed.flatMap((value) => value.split(',')).map((code) => code.trim());
@@ -689,6 +693,7 @@ export function catalogUrlStateToSearchState(state: CatalogUrlState): CatalogSea
 		decaf: readBooleanValue(state.filters.decaf),
 		processingBaseMethod: readStringValue(state.filters.processing_base_method),
 		fermentationType: readStringValue(state.filters.fermentation_type),
+		fermentationTimes: readArrayValue(state.filters.fermentation_time),
 		processAdditive: readStringValue(state.filters.process_additive),
 		hasAdditives: readBooleanValue(state.filters.has_additives),
 		processingDisclosureLevel: readStringValue(state.filters.processing_disclosure_level),

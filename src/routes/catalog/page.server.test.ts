@@ -800,8 +800,8 @@ describe('/catalog page load', () => {
 				)
 			)
 		).rejects.toThrow('Unknown varietyCode');
-		// Once, then once more for each of the five filters whose codes are checked.
-		expect(mockCatalogList).toHaveBeenCalledTimes(6);
+		// Once, then once more for each of the six filters whose codes are checked.
+		expect(mockCatalogList).toHaveBeenCalledTimes(7);
 	});
 
 	describe('flavor filters', () => {
@@ -884,6 +884,56 @@ describe('/catalog page load', () => {
 				flavor_group: ['berry'],
 				flavor_note: ['berry']
 			});
+		});
+	});
+
+	describe('fermentation time filter', () => {
+		const LINK =
+			'https://app.test/catalog?country=Kenya&fermentation_time=under_1_day&fermentation_time=overnight';
+		type Loaded = {
+			initialCatalogState: { filters: Record<string, unknown> };
+			catalogAccessNotice: { deniedParams: string[] } | null;
+			unrecognizedCodeFilters: boolean;
+		};
+		const open = async (role: 'viewer' | 'member', signedIn = true) =>
+			(await load(
+				makeLoadInput(role, signedIn ? ({ access_token: 'cookie' } as Session) : null, LINK)
+			)) as unknown as Loaded;
+		const ok = { data: { data: [], pagination: { total: 85 } } };
+
+		it('passes the choices for members and drops only one Parchment does not know', async () => {
+			mockCatalogList
+				.mockResolvedValueOnce({
+					data: undefined,
+					error: {
+						error: {
+							code: 'invalid_query',
+							message:
+								'Unknown fermentationTime "overnight": use under_1_day, 1_to_3_days, 3_days_or_more'
+						}
+					}
+				})
+				.mockResolvedValue(ok);
+			const loaded = await open('member');
+			expect(mockCatalogList.mock.calls[0][0]).toMatchObject({
+				fermentationTime: ['under_1_day', 'overnight']
+			});
+			expect(loaded.unrecognizedCodeFilters).toBe(true);
+			expect(loaded.initialCatalogState.filters).toEqual({
+				country: ['Kenya'],
+				fermentation_time: ['under_1_day']
+			});
+		});
+
+		it.each([
+			['a visitor', false],
+			['a free account', true]
+		])('drops them for %s and says so', async (_who, signedIn) => {
+			mockCatalogList.mockResolvedValue(ok);
+			const loaded = await open('viewer', signedIn);
+			expect(loaded.initialCatalogState.filters).toEqual({ country: ['Kenya'] });
+			expect(loaded.catalogAccessNotice?.deniedParams).toEqual(['fermentation_time']);
+			expect(mockCatalogList.mock.lastCall?.[0]).not.toHaveProperty('fermentationTime');
 		});
 	});
 

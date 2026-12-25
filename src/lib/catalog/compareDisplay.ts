@@ -1,5 +1,6 @@
 import type { CatalogComparison, ComparisonRow } from '$lib/catalog/compareTypes';
-import { PROCESSING_LEVEL_LABELS, formatFermentationType } from '$lib/catalog/processingFacts';
+import { comparisonFermentationTime } from '$lib/catalog/fermentationTime';
+import { formatDrying, formatFermentationType } from '$lib/catalog/processingFacts';
 
 /** The comparison does not say whether a listing names no flavor or is still unread. */
 export const NO_FLAVOR_NOTES = 'No flavor notes';
@@ -15,14 +16,10 @@ export function withoutTastingScores(comparison: CatalogComparison): CatalogComp
 	return { ...comparison, rows: comparison.rows.filter((row) => !row.key.startsWith('taste_')) };
 }
 
-/** Parchment's row name, except where it still uses an internal term. */
-export function comparisonRowLabel(row: Pick<ComparisonRow, 'key' | 'label'>): string {
-	return row.key === 'disclosure' ? 'Processing listed' : row.label;
-}
-
 /** A text value in the words the rest of the site uses for the same fact. */
 export function comparisonText(row: Pick<ComparisonRow, 'key'>, value: string): string {
-	if (row.key === 'disclosure') return PROCESSING_LEVEL_LABELS[value] ?? value;
 	if (row.key === 'fermentation') return formatFermentationType(value);
+	if (row.key === 'drying') return formatDrying(value);
+	if (row.key === 'fermentation_time') return comparisonFermentationTime(value);
 	return value;
 }

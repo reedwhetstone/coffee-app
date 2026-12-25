@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { comparisonText } from './compareDisplay';
 import { hasProcessingDetails, processingFacts, processingLine } from './processingFacts';
 
 const time = (hours: number | null, notes: string | null = null) =>
@@ -17,31 +18,47 @@ describe('fermentation time', () => {
 		);
 	});
 
-	it('shows the stated range whichever end or middle was stored', () => {
-		expect(time(24, 'Fermented for 24 to 72 hours, then washed.')).toBe('24 to 72 hours');
-		expect(time(15, 'Dry fermentation 14-16 hours, washed.')).toBe('14 to 16 hours');
-		expect(time(18, '12–18-hour fermentation; patio-dried.')).toBe('12 to 18 hours');
+	it('says about, never a guessed range, while one number may be either end of one', () => {
+		expect(time(24, 'Fermented for 24 to 72 hours, then washed.')).toBe('About 24 hours');
+		expect(time(15, 'Dry fermentation 14-16 hours, washed.')).toBe('About 15 hours');
+		expect(time(18, '12–18-hour fermentation; patio-dried.')).toBe('About 18 hours');
 		expect(time(120, 'Anaerobically fermented for 5–10 days, then dried on raised beds.')).toBe(
-			'5 to 10 days'
+			'About 5 days (120 hours)'
 		);
-		expect(time(72, 'Fermented for up to 72 hours; dried for 7–12 days.')).toBe('Up to 72 hours');
+		expect(time(72, 'Fermented for up to 72 hours; dried for 7–12 days.')).toBe(
+			'About 3 days (72 hours)'
+		);
 	});
 
 	it.each([
-		[48, 'Fermented for 24 to 72 hours then dried on raised beds.', '24 to 72 hours'],
-		[48, 'Fermented for 24 to 72 hours, then dried on raised beds.', '24 to 72 hours'],
-		[48, 'Fermented for 24 to 72 hours and slowly sun-dried for 10 to 12 days.', '24 to 72 hours'],
-		[12, 'Coffee ferments for 12 to 17 hours before being washed and dried.', '12 to 17 hours'],
-		[18, '18 to 24 hours of fermentation followed by roughly 5 days of drying.', '18 to 24 hours'],
-		[48, 'Fermented with yeast for 24 to 72 hours. Dried on raised beds.', '24 to 72 hours'],
-		[48, 'Rested in cherry then fermented for 24 to 72 hours.', '24 to 72 hours'],
-		[48, 'Dried on patios after 24 to 72 hours of fermentation.', '24 to 72 hours'],
-		[24, 'Fermented for up to 24 hours before drying on raised beds.', 'Up to 24 hours'],
-		[24, 'Fermented dry for 24–38 hours, then washed.', '24 to 38 hours'],
-		[16, 'Fermentation for 16–24 hours dry. Washed twice.', '16 to 24 hours'],
-		[15, 'Pulped, dry fermented 15-18h, washed, soaked 15-20h.', '15 to 18 hours'],
+		[48, 'Fermented for 24 to 72 hours then dried on raised beds.', 'About 2 days (48 hours)'],
+		[48, 'Fermented for 24 to 72 hours, then dried on raised beds.', 'About 2 days (48 hours)'],
+		[
+			48,
+			'Fermented for 24 to 72 hours and slowly sun-dried for 10 to 12 days.',
+			'About 2 days (48 hours)'
+		],
+		[12, 'Coffee ferments for 12 to 17 hours before being washed and dried.', 'About 12 hours'],
+		[18, '18 to 24 hours of fermentation followed by roughly 5 days of drying.', 'About 18 hours'],
+		[
+			48,
+			'Fermented with yeast for 24 to 72 hours. Dried on raised beds.',
+			'About 2 days (48 hours)'
+		],
+		[48, 'Rested in cherry then fermented for 24 to 72 hours.', 'About 2 days (48 hours)'],
+		[48, 'Dried on patios after 24 to 72 hours of fermentation.', 'About 2 days (48 hours)'],
+		[24, 'Fermented for up to 24 hours before drying on raised beds.', 'About 24 hours'],
+		[24, 'Fermented dry for 24–38 hours, then washed.', 'About 24 hours'],
+		[16, 'Fermentation for 16–24 hours dry. Washed twice.', 'About 16 hours'],
+		[15, 'Pulped, dry fermented 15-18h, washed, soaked 15-20h.', 'About 15 hours'],
 		[36, 'Mucilage removed, then 36h fermentation, dried on raised beds.', '36 hours'],
-		[42, 'Cherries are fermented between 42 and 72 hours and hand-washed.', '42 to 72 hours']
+		[42, 'Cherries are fermented between 42 and 72 hours and hand-washed.', 'About 42 hours'],
+		// Both a single time and a range that holds it: either could be the stored number.
+		[
+			24,
+			'24 hours fermentation in cherry; fermented for 24 to 36 hours in tanks.',
+			'About 24 hours'
+		]
 	])('gives each time to its own stage: %i, %s', (hours, notes, expected) => {
 		expect(time(hours, notes)).toBe(expected);
 	});
@@ -73,6 +90,57 @@ describe('fermentation time', () => {
 
 	it('is absent for missing or impossible values', () => {
 		for (const hours of [null, 0, -3, Number.NaN]) expect(time(hours)).toBeNull();
+	});
+});
+
+describe('stored fermentation range', () => {
+	const range = (min: number | null, max: number | null, single = min ?? max) => ({
+		processing_base_method: 'Washed',
+		fermentation_hours_min: min,
+		fermentation_hours_max: max,
+		fermentation_duration_hours: single,
+		// The summary never overrules a stored range.
+		processing_notes: 'Fermented for 24 hours.'
+	});
+
+	it.each([
+		[24, 36, '24 to 36 hours', '24 to 36 hours'],
+		[48, 72, '2 to 3 days (48 to 72 hours)', '2 to 3 days'],
+		[24, 72, '24 to 72 hours', '24 to 72 hours'],
+		[60, 72, '60 to 72 hours', '60 to 72 hours'],
+		[null, 24, 'Up to 24 hours', 'up to 24 hours'],
+		[null, 72, 'Up to 3 days (72 hours)', 'up to 3 days'],
+		[48, null, 'At least 2 days (48 hours)', 'at least 2 days'],
+		[12.55, 14, '12.6 to 14 hours', '12.6 to 14 hours']
+	])('shows %s to %s as the supplier gave it', (min, max, full, short) => {
+		expect(processingFacts(range(min, max)).fermentationTime).toBe(full);
+		expect(processingLine(range(min, max))).toBe(`Washed, ${short}`);
+		if (full.includes('12.6')) return;
+		// Parchment writes a range in the comparison in the same words, and it is left alone.
+		expect(comparisonText({ key: 'fermentation_time' }, full)).toBe(full);
+	});
+
+	it('reads the same before and after the range columns exist, until a range is stored', () => {
+		for (const [hours, notes, expected] of [
+			[96, 'Fermented for 96 hours.', '4 days (96 hours)'],
+			[24, 'Fermented for 24 to 36 hours.', 'About 24 hours'],
+			[24, null, 'About 24 hours'],
+			[null, null, null]
+		] as const) {
+			const row = { fermentation_duration_hours: hours, processing_notes: notes };
+			for (const ends of [
+				{},
+				{ fermentation_hours_min: null, fermentation_hours_max: null },
+				{ fermentation_hours_min: hours, fermentation_hours_max: hours }
+			])
+				expect(processingFacts({ ...row, ...ends }).fermentationTime).toBe(expected);
+		}
+	});
+
+	it('says about for a single time in the comparison, which cannot confirm it', () => {
+		const cell = (value: string) => comparisonText({ key: 'fermentation_time' }, value);
+		expect(cell('24 hours')).toBe('About 24 hours');
+		expect(cell('4 days (96 hours)')).toBe('About 4 days (96 hours)');
 	});
 });
 

@@ -56,6 +56,7 @@ type ParchmentCatalogListQuery = CatalogListQuery & {
 	processing?: string;
 	processing_base_method?: string;
 	fermentation_type?: string;
+	fermentation_time?: string[];
 	process_additive?: string;
 	has_additives?: 'true' | 'false';
 	processing_disclosure_level?: string;
@@ -193,6 +194,7 @@ function buildParchmentCatalogQuery(
 	if (searchState.decaf !== undefined) query.decaf = searchState.decaf ? 'true' : 'false';
 	appendStringParam(query, 'processing_base_method', searchState.processingBaseMethod);
 	appendStringParam(query, 'fermentation_type', searchState.fermentationType);
+	appendStringArrayParam(query, 'fermentation_time', searchState.fermentationTimes);
 	appendStringParam(query, 'process_additive', searchState.processAdditive);
 	if (searchState.hasAdditives !== undefined) {
 		query.has_additives = searchState.hasAdditives ? 'true' : 'false';
@@ -357,8 +359,8 @@ function stripFlavorFilters(state: CatalogUrlState): CatalogUrlState {
 	return { ...state, filters };
 }
 
-// Parchment rejects a variety, species, drying or flavor code that is not in its
-// vocabulary (400 invalid_query) instead of returning an empty result. Codes in
+// Parchment rejects a variety, species, drying, flavor or fermentation time code it
+// does not know (400 invalid_query) instead of returning an empty result. Codes in
 // the UI come from that vocabulary, so this only happens for a hand-edited or
 // outdated link. The error names one parameter and the codes it rejected.
 const TAXONOMY_PARAM_FILTER_KEYS: Readonly<
@@ -368,7 +370,8 @@ const TAXONOMY_PARAM_FILTER_KEYS: Readonly<
 	speciesCode: 'species_code',
 	dryingMethodCode: 'drying_method_code',
 	flavorNote: 'flavor_note',
-	flavorGroup: 'flavor_group'
+	flavorGroup: 'flavor_group',
+	fermentationTime: 'fermentation_time'
 };
 
 interface UnknownTaxonomyCodes {
@@ -379,7 +382,7 @@ interface UnknownTaxonomyCodes {
 function readUnknownTaxonomyCodes(error: unknown): UnknownTaxonomyCodes | null {
 	if (!(error instanceof Error)) return null;
 	const match =
-		/^Unknown (varietyCode|speciesCode|dryingMethodCode|flavorNote|flavorGroup) ([^:]*)/.exec(
+		/^Unknown (varietyCode|speciesCode|dryingMethodCode|flavorNote|flavorGroup|fermentationTime) ([^:]*)/.exec(
 			error.message
 		);
 	if (!match) return null;

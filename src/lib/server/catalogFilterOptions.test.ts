@@ -308,7 +308,7 @@ describe('loadCatalogFilterOptions', () => {
 			stocked: 'true',
 			showWholesale: 'true',
 			country: 'Kenya',
-			include: 'taxonomy,flavor'
+			include: 'taxonomy,flavor,process'
 		});
 		// The country control's extra read does not need the standardized counts.
 		expect(facets).toHaveBeenCalledWith({ stocked: 'true', showWholesale: 'true' });
@@ -498,6 +498,77 @@ describe('loadCatalogFilterOptions', () => {
 		});
 	});
 
+	describe('fermentation time and added ingredients', () => {
+		const LINK = 'country=Kenya&fermentation_time=1_to_3_days&has_additives=true';
+		const process = {
+			fermentation_times: [
+				{ value: 'under_1_day', label: 'Under 1 day', count: 116 },
+				{ value: '1_to_3_days', label: '1 to 3 days', count: 135 },
+				{ value: '3_days_or_more', label: '3 days or more', count: 0 }
+			],
+			added_ingredients: {
+				any: 37,
+				none: 2,
+				ingredients: [{ value: 'fruit', label: 'Fruit', count: 23 }]
+			}
+		};
+
+		it('returns the counts from the one read that carries the selection', async () => {
+			const { client, facets: read } = makeClient({
+				facets: () => ({ values: {}, facets: {}, process })
+			});
+			const result = await loadCatalogFilterOptions(client, url(LINK), member);
+
+			expect(result.facets.fermentation_times).toEqual([
+				{ value: 'under_1_day', count: 116 },
+				{ value: '1_to_3_days', count: 135 },
+				{ value: '3_days_or_more', count: 0 }
+			]);
+			expect(result.facets.added_ingredients).toEqual([
+				{ value: 'any', count: 37 },
+				{ value: 'fruit', count: 23 },
+				{ value: 'none', count: 2 }
+			]);
+			const asked = read.mock.calls.filter(([query]) => String(query.include).includes('process'));
+			expect(asked).toHaveLength(1);
+			expect(asked[0][0]).toMatchObject({
+				fermentationTime: '1_to_3_days',
+				has_additives: 'true'
+			});
+		});
+
+		it('never asks for them, or passes them on, for a free account', async () => {
+			const { client, facets: read } = makeClient({
+				facets: () => ({ values: {}, facets: {}, process })
+			});
+			const result = await loadCatalogFilterOptions(client, url('country=Kenya'), freeAccount);
+			for (const [query] of read.mock.calls) expect(query).not.toHaveProperty('include');
+			expect(result.facets).not.toHaveProperty('fermentation_times');
+			expect(result.facets).not.toHaveProperty('added_ingredients');
+		});
+
+		it('keeps every other option, flavor included, while the counts are not available', async () => {
+			const { client, facets: read } = makeClient();
+			read.mockImplementation(async (query: Query) =>
+				String(query.include).includes('process')
+					? ({ data: undefined, error: { error: { code: 'invalid_query' } } } as never)
+					: ({
+							data: {
+								values: {},
+								facets: { process_additives: [{ value: 'fruit', count: 23 }] },
+								flavors: { groups: [] }
+							},
+							error: null
+						} as never)
+			);
+			const result = await loadCatalogFilterOptions(client, url(''), fullMember);
+			expect(result.facets.process_additives).toEqual([{ value: 'fruit', count: 23 }]);
+			expect(result.flavorGroups).toEqual([]);
+			expect(result.facets).not.toHaveProperty('fermentation_times');
+			expect(result.facets).not.toHaveProperty('added_ingredients');
+		});
+	});
+
 	describe('certification and farm or producer', () => {
 		const LINK =
 			'country=Kenya&certification=Organic&grower=Finca%20A&grower_match=exact&grower_country=Colombia';
@@ -681,7 +752,7 @@ describe('loadCatalogFilterOptions', () => {
 			expect(facets).toHaveBeenCalledWith({
 				stocked: 'true',
 				showWholesale: 'true',
-				include: 'taxonomy,flavor,grading,certification'
+				include: 'taxonomy,flavor,process,grading,certification'
 			});
 		});
 

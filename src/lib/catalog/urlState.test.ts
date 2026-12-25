@@ -513,3 +513,18 @@ describe('flavor', () => {
 		});
 	});
 });
+
+it('keeps fermentation times through a shared link, and reads one typed by hand', () => {
+	const read = (search: string) =>
+		parseCatalogUrlState(new URL(`https://app.test/catalog?${search}`));
+	const search = 'fermentation_time=under_1_day&fermentation_time=1_to_3_days';
+	const state = read(search);
+	expect(state.filters).toEqual({ fermentation_time: ['under_1_day', '1_to_3_days'] });
+	expect(buildCatalogShareParams(state).toString()).toBe(search);
+	expect(catalogUrlStateToSearchState(state).fermentationTimes).toEqual([
+		'under_1_day',
+		'1_to_3_days'
+	]);
+	expect(read('fermentation_time=Under_1_Day,%201_to_3_days').filters).toEqual(state.filters);
+	expect(read('fermentation_time=,').filters).toEqual({});
+});

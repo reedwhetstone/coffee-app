@@ -2,6 +2,7 @@ import type { CatalogListQuery, ParchmentClient, components } from '@purveyors/s
 import { toParchmentCatalogQuery, type CatalogQueryValue } from '$lib/catalog/parchmentQuery';
 import { readGrowerOptions } from '$lib/catalog/growers';
 import { readFlavorFacet } from '$lib/catalog/flavorNotes';
+import { readProcessFacets } from '$lib/catalog/processCounts';
 import { stripUnentitledFilterParams } from '$lib/server/catalogAccess';
 import type {
 	CatalogFacetCount,
@@ -27,7 +28,9 @@ import type {
  * - for callers who may filter by grade, the grade vocabulary, the grading
  *   counts, and how many coffees carry a cup score under each protocol;
  * - for callers who may filter by flavor, the flavor groups and notes, which
- *   Parchment always counts without the flavor selection itself.
+ *   Parchment always counts without the flavor selection itself;
+ * - for callers who may filter by process, the fermentation time and added
+ *   ingredient counts, each counted without its own selection too.
  *
  * The response carries only what the controls read. Parchment's full facet set
  * is a few hundred kilobytes, most of it open text nobody picks from a list.
@@ -57,7 +60,7 @@ const NON_FILTER_QUERY_KEYS = new Set([
 	'tracked'
 ]);
 
-type OptInCounts = 'taxonomy' | 'grading' | 'certification' | 'flavor';
+type OptInCounts = 'taxonomy' | 'grading' | 'certification' | 'flavor' | 'process';
 
 /**
  * Controls that show counted options: the Parchment filter params each one
@@ -295,15 +298,15 @@ export async function loadCatalogFilterOptions(
 	// URL, even if an upstream response includes more metadata than expected.
 	if (!access.canUseDecafFilter) delete filterQuery.decaf;
 	const entitled: OptInCounts[] = [
-		...(access.canUseProcessFacets ? (['taxonomy', 'flavor'] as const) : []),
+		...(access.canUseProcessFacets ? (['taxonomy', 'flavor', 'process'] as const) : []),
 		...(access.canUseAdvancedFilters ? (['grading', 'certification'] as const) : [])
 	];
-	// An API without the flavor notes or certification counts rejects the whole
+	// An API without the process, flavor or certification counts rejects the whole
 	// read for asking. Every other option is still worth showing, so ask again
 	// without them, the newest first.
 	const readBase = async () => {
 		let included = entitled;
-		for (const optional of ['flavor', 'certification'] as const) {
+		for (const optional of ['process', 'flavor', 'certification'] as const) {
 			if (!included.includes(optional)) continue;
 			try {
 				return { response: await readFacets(client, withCounts(filterQuery, included)), included };
@@ -389,6 +392,7 @@ export async function loadCatalogFilterOptions(
 		}
 	}
 	if (scoreProtocols) facets.score_protocols = scoreProtocols;
+	if (access.canUseProcessFacets) Object.assign(facets, readProcessFacets(base.response));
 	const flavorGroups = access.canUseProcessFacets ? readFlavorFacet(base.response) : null;
 
 	return {

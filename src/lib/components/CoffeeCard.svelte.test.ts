@@ -233,6 +233,20 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 		expect(panel).not.toHaveTextContent(/disclos|transparen|confidence|evidence|Peach|["“”]/i);
 	});
 
+	it('shows a stored range in the same words on the Overview line and the panel', async () => {
+		render(CoffeeCard, {
+			coffee: createCoffee({
+				fermentation_hours_min: 48,
+				fermentation_hours_max: 72,
+				fermentation_duration_hours: 48
+			} as unknown as Partial<CoffeeCatalog>)
+		});
+		await fireEvent.click(screen.getByRole('button', { name: /view details for process lot/i }));
+		expect(screen.getByText('Natural, anaerobic, 2 to 3 days')).toBeTruthy();
+		await fireEvent.click(screen.getByRole('tab', { name: /taste & process/i }));
+		expect(processingRows()['Fermentation time']).toBe('2 to 3 days (48 to 72 hours)');
+	});
+
 	describe('who sees which processing details', () => {
 		/** Parchment leaves the processing fields out of the row a visitor or free account gets. */
 		function publicCoffee(): CoffeeCatalog {

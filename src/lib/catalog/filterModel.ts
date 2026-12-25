@@ -5,6 +5,7 @@ import type {
 	CatalogFilterVocabulary,
 	CatalogGradeEntry
 } from '$lib/catalog/filterOptions';
+import { fermentationTimeLabel } from '$lib/catalog/fermentationTime';
 import { flavorNoteOptionLabel, type FlavorFacetGroup } from '$lib/catalog/flavorNotes';
 import { countedOptions } from '$lib/catalog/filterOptionsView';
 import { formatProcessDisplayValue } from '$lib/catalog/processDisplay';
@@ -492,8 +493,7 @@ export function describeActiveCatalogFilters(
 		}
 	}
 
-	// A group and a note can share a name, so the chip says which one it is.
-	const flavorChips = (key: string, name: string, label: (code: string) => string | undefined) => {
+	const codeChips = (key: string, name: string, label: (code: string) => string | undefined) => {
 		const codes = filters[key];
 		if (!Array.isArray(codes)) return;
 		for (const code of new Set(codes)) {
@@ -505,12 +505,14 @@ export function describeActiveCatalogFilters(
 			});
 		}
 	};
-	flavorChips(
+	codeChips('fermentation_time', 'Fermentation time', fermentationTimeLabel);
+	// A group and a note can share a name, so the chip says which one it is.
+	codeChips(
 		'flavor_group',
 		'Flavor group',
 		(code) => flavorGroups?.find((group) => group.code === code)?.label
 	);
-	flavorChips('flavor_note', 'Flavor', (code) => {
+	codeChips('flavor_note', 'Flavor', (code) => {
 		const group = flavorGroups?.find((entry) => entry.notes.some((note) => note.code === code));
 		const note = group?.notes.find((entry) => entry.code === code);
 		return group && note ? flavorNoteOptionLabel(note, group) : undefined;
