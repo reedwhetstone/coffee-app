@@ -221,7 +221,7 @@
 										{signalTitle(signal)}
 									</h3>
 									<p class="mt-0.5 text-xs text-muted">
-										{formatSourceName(signal.source) || 'Supplier undisclosed'} · {signal.market}
+										{formatSourceName(signal.source) || 'Supplier not named'} · {signal.market}
 									</p>
 									<p class="mt-2 flex-1 text-sm leading-6 text-muted">{evidenceSentence(signal)}</p>
 									<a

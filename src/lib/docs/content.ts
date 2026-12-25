@@ -67,8 +67,7 @@ export const DOCS_NAV: DocsNavSection[] = [
 			{
 				slug: 'purveyor-score',
 				title: 'Purveyor Score',
-				summary:
-					'How Purveyors scores listing metadata depth, structure, buyer usefulness, and confidence.'
+				summary: 'How Purveyors scores the depth, structure and usefulness of listing details.'
 			}
 		]
 	},
@@ -127,16 +126,16 @@ const docsPages: DocsPage[] = [
 			'Purveyor Score is a metadata and listing-intelligence score for green coffee listings.',
 		eyebrow: 'Catalog methodology',
 		intro: [
-			'Purveyor Score makes green coffee metadata quality visible at the point of comparison. It rewards structured, comparable, buyer-useful listing information because buyers cannot evaluate what suppliers do not disclose.',
+			'Purveyor Score makes green coffee metadata quality visible at the point of comparison. It rewards structured, comparable, buyer-useful listing information because buyers cannot evaluate what a listing leaves out.',
 			'The score is proprietary to Purveyors, deterministic, and intentionally narrow. It is not a cup quality score, supplier verification, certification, regulatory assurance, or a promise that a coffee is better than another coffee.',
-			'This methodology follows the argument in Who Profits When Coffee Data Stays Scarce?: the industry has made progress on price transparency, but product metadata remains inconsistent and relationship-gated. Purveyor Score turns that disclosure gap into an inspectable product signal.'
+			'This methodology follows the argument in Who Profits When Coffee Data Stays Scarce?: the industry has made progress on price transparency, but product metadata remains inconsistent and relationship-gated. Purveyor Score shows how much each listing tells you.'
 		],
 		sections: [
 			{
 				title: 'What it measures',
 				body: [
-					'Purveyor Score is scored from the normalized coffee_catalog metadata already used by the catalog, API, CLI, and analytics surfaces. It favors fields that help a buyer compare similar listings across suppliers: provenance, process transparency, freshness, pricing comparability, and sensory context.',
-					'Confidence is separate from the score. Score measures metadata richness and buyer usefulness. Confidence measures how reliable and structured the inputs look, including recency, processing confidence, and evidence availability.'
+					'Purveyor Score is scored from the normalized coffee_catalog metadata already used by the catalog, API, CLI, and analytics surfaces. It favors fields that help a buyer compare similar listings across suppliers: provenance, processing detail, freshness, pricing comparability, and sensory context.',
+					'Confidence is separate from the score. Score measures metadata richness and buyer usefulness. Confidence measures how reliable and structured the inputs look: how many facts are recorded, how recent they are, and how clear the processing details were to read. API responses include it as purveyor_score_confidence.'
 				],
 				table: {
 					headers: ['Dimension', 'Max points', 'Examples'],
@@ -147,9 +146,9 @@ const docsPages: DocsPage[] = [
 							'Country, region, farm or producer notes, cultivar, grade, and appearance.'
 						],
 						[
-							'Process transparency',
+							'Processing detail',
 							'25',
-							'Base method, fermentation, additives, drying method, duration, disclosure level, and processing confidence.'
+							'Method, fermentation type and time, drying, and added ingredients. Of the 25 points, 3 are given once Purveyors has read the listing for processing detail, and 2 when that reading is clear enough to rely on.'
 						],
 						[
 							'Freshness and availability',
@@ -179,7 +178,7 @@ const docsPages: DocsPage[] = [
 							'Exceptional',
 							'Deep, structured metadata across most buyer-relevant dimensions.'
 						],
-						['70-84', 'Strong', 'Enough structured disclosure for confident comparison.'],
+						['70-84', 'Strong', 'Enough detail to compare with confidence.'],
 						[
 							'50-69',
 							'Developing',
@@ -198,8 +197,8 @@ const docsPages: DocsPage[] = [
 				title: 'Why metadata matters',
 				bullets: [
 					'Price answers whether a transaction may be fair. Metadata answers whether this is the right coffee to buy.',
-					'Decision-critical fields such as arrival date, farm provenance, processing detail, cup score, and cultivar are less consistently disclosed than broad fields such as country.',
-					'Normalizing listings across suppliers makes both disclosed data and missing data visible. That visibility creates an incentive for richer disclosure.',
+					'Decision-critical fields such as arrival date, farm provenance, processing detail, cup score, and cultivar are stated less often than broad fields such as country.',
+					'Normalizing listings across suppliers shows what each supplier states and what is missing. That gives suppliers a reason to say more.',
 					'The scraper and audit loop behind Purveyors treats data quality as something measurable: extraction gaps, field completeness, format validation, and source health all become signals the product can improve over time.'
 				],
 				callout: {
@@ -442,7 +441,7 @@ const docsPages: DocsPage[] = [
 			'GET /v1/catalog is the stable public contract for normalized green coffee listings and tier-aware API access.',
 		eyebrow: 'Public endpoint',
 		intro: [
-			'GET https://api.purveyors.io/v1/catalog is the canonical external endpoint. It returns normalized coffee listings with origin, legacy processing labels, structured process transparency fields, Purveyor Score metadata, pricing, price tiers, and availability metadata.',
+			'GET https://api.purveyors.io/v1/catalog is the canonical external endpoint. It returns normalized coffee listings with origin, legacy processing labels, structured processing fields, Purveyor Score metadata, pricing, price tiers, and availability metadata.',
 			`The endpoint requires a Bearer credential and supports first-party session tokens and API keys. Website Viewer sessions keep the basic query surface while Member/Admin sessions receive the first-party product's advanced search leverage. API Green, Origin, and Enterprise keys all receive the same public-data filters, sorts, rankings, supplier tools, and similarity capabilities. API plans control account request quotas and collection sizes, while scopes and owner binding control authority. Public website pages use a server-held demo API key through the coffee-app BFF, not anonymous upstream API access. API-key requests emit X-RateLimit-* headers and durable quota metadata. When page and limit are both omitted, the canonical listing path defaults to page 1 and up to ${DEFAULT_CATALOG_LISTING_LIMIT} items before any plan cap is applied. Explicit limit values above ${MAX_CATALOG_PAGE_LIMIT} are rejected with HTTP 400 so pagination metadata stays truthful.`,
 			'Use include=proof when callers need compact proof-summary families for process, provenance, freshness, and pricing. Proof summaries are cautious catalog signals, not certifications, and raw supplier evidence remains withheld. Use GET /v1/catalog/proof-coverage when callers need aggregate proof label distributions and gap counts for the same visible catalog scope.'
 		],
@@ -469,7 +468,7 @@ const docsPages: DocsPage[] = [
 				title: 'Request and response',
 				body: [
 					'The canonical response includes data, pagination, and meta blocks. The meta block reports auth kind, role, plan, access scope, row-limit state, and cache metadata.',
-					'Full catalog rows include decaffeinated and decafMethod separately from farm processing, along with Purveyor Score fields and a nested process object. decafMethod is null when the supplier does not name a method. Null values stay null when structured metadata is not disclosed. process.evidence_available reports whether internal provenance exists without exposing raw evidence quotes in the public response.',
+					'Full catalog rows include decaffeinated and decafMethod separately from farm processing, along with Purveyor Score fields and a nested process object. decafMethod is null when the supplier does not name a method. Null values stay null when the listing does not state a detail or has not been read yet. process.evidence_available reports whether a source passage is on file, without exposing raw evidence quotes in the public response.',
 					'The example below shows an API-key response. Bearer-session responses keep the same top-level shape. API-key requests additionally emit X-RateLimit-Limit, X-RateLimit-Remaining, and X-RateLimit-Reset for the shared account allowance.',
 					`Green keys can use the same public-data query capabilities as Origin and Enterprise. Green is capped at up to 25 items per read collection response and 200 requests per account per UTC calendar month. Aggregate responses such as facets and statistics use their own documented bounds. Atomic inventory batch receipts remain complete, up to their documented 50-item transaction bound, so reconciliation is never truncated. Every API plan remains public-catalog scoped unless a separate owner-bound scope or data entitlement applies.`,
 					'Cookies are not part of the public API contract. Coffee-app can forward a resolved first-party session as a Bearer token.'
@@ -574,25 +573,25 @@ const docsPages: DocsPage[] = [
 							'process_additive',
 							'string',
 							'none',
-							'Advanced process facet. Array containment filter for disclosed additives such as fruit, yeast, hops, mossto, starter-culture, none, or unspecified. Available to member/admin sessions and customer API keys across every API plan.'
+							'Advanced process facet. Array containment filter for stated added ingredients such as fruit, yeast, hops, mossto, starter-culture, none, or unspecified. Available to member/admin sessions and customer API keys across every API plan.'
 						],
 						[
 							'has_additives',
 							'true | false',
 							'none',
-							'Advanced process facet. true returns rows with a disclosed additive value. false returns explicit none only, not unknown or unspecified rows. Available to member/admin sessions and customer API keys across every API plan.'
+							'Advanced process facet. true returns rows with a stated added ingredient. false returns explicit none only, not unknown or unspecified rows. Available to member/admin sessions and customer API keys across every API plan.'
 						],
 						[
 							'processing_disclosure_level',
 							'string',
 							'none',
-							'Advanced process facet. Exact match on supplier disclosure quality: none, label_only, structured, narrative, or high_detail. Available to member/admin sessions and customer API keys across every API plan.'
+							'Advanced process facet. Exact match on how much the listing says about processing: none (nothing), label_only (a name only), structured (method or drying), narrative (a longer description), or high_detail (such as fermentation time or added ingredients). Available to member/admin sessions and customer API keys across every API plan.'
 						],
 						[
 							'processing_confidence_min',
 							'number',
 							'none',
-							'Advanced process facet. Minimum 0 to 1 confidence score for the structured process breakdown. Available to member/admin sessions and customer API keys across every API plan.'
+							'Advanced process facet. Minimum 0 to 1 score for how sure Purveyors is of its reading of the processing details. Available to member/admin sessions and customer API keys across every API plan.'
 						],
 						['region', 'string', 'none', 'Partial match on region.'],
 						['cultivar_detail', 'string', 'none', 'Partial match on cultivar or variety detail.'],
@@ -706,12 +705,12 @@ const docsPages: DocsPage[] = [
 			{
 				title: 'Structured process filter edge cases',
 				bullets: [
-					'processing remains the backward-compatible public partial match against the legacy display label. Customer API keys on any plan and member/admin sessions may use the structured filters when they need process transparency semantics instead of text search.',
+					'processing remains the backward-compatible public partial match against the legacy display label. Customer API keys on any plan and member/admin sessions may use the structured filters when they need exact processing facts instead of text search.',
 					'processing_base_method, fermentation_type, process_additive, processing_disclosure_level, and processing_confidence_min only match rows where the structured metadata is present. Null supplier metadata is preserved and should not be treated as explicit none. These params return 401 when credentials are missing and 403 for signed-in Viewer sessions; API keys across every plan may use them within the public row projection.',
-					'has_additives=true matches rows with disclosed additive values such as fruit, yeast, hops, mossto, or starter-culture. has_additives=false matches only rows whose additive array is exactly none; it intentionally excludes unknown, unspecified, null, or mixed values. This is also gated as a process facet.',
-					'process_additive is an array-containment filter. A row with multiple disclosed additives can match any one repeated request pattern only by issuing separate requests today.',
+					'has_additives=true matches rows with stated added ingredients such as fruit, yeast, hops, mossto, or starter-culture. has_additives=false matches only rows whose additive array is exactly none; it intentionally excludes unknown, unspecified, null, or mixed values. This is also gated as a process facet.',
+					'process_additive is an array-containment filter. A row with several added ingredients can match any one repeated request pattern only by issuing separate requests today.',
 					'Full rows include process.evidence_available but never expose raw processing_evidence quotes. The dropdown projection does not include the nested process object.',
-					'include=proof adds proof.families.process, provenance, freshness, and pricing plus limitations such as not_certification and raw_evidence_not_included. Badge copy in public cards uses the same cautious vocabulary: disclosed, identified, dated, listed, or tiered.'
+					'include=proof adds proof.families.process, provenance, freshness, and pricing plus limitations such as not_certification and raw_evidence_not_included. Its labels are API values; purveyors.io shows the listed facts by name instead.'
 				],
 				codeBlocks: [
 					{

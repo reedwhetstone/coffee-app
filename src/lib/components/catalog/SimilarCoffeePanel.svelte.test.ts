@@ -259,8 +259,8 @@ describe('SimilarCoffeePanel', () => {
 		expect(
 			screen.getByText('Stocked: 2026-04-02 · date signal, not a quality claim')
 		).toBeInTheDocument();
-		expect(screen.getAllByText('Process disclosed')[0]).toBeInTheDocument();
-		expect(screen.getAllByText('Freshness dated')[0]).toBeInTheDocument();
+		expect(screen.getAllByText('Processing method')[0]).toBeInTheDocument();
+		expect(screen.getAllByText('Stock date')[0]).toBeInTheDocument();
 		expect(screen.getAllByText('$20.00/lb')[0]).toBeInTheDocument();
 		expect(screen.getByText('$2.00/lb lower (9.1%)')).toBeInTheDocument();
 		expect(screen.getByText('High beta confidence')).toBeInTheDocument();

@@ -1,6 +1,7 @@
 import { sanitizeTree } from './catalog';
 import type { UINode } from './catalog';
 import type { CatalogComparison, ComparisonRow } from '$lib/catalog/compareTypes';
+import { comparisonRowLabel, comparisonText } from '$lib/catalog/compareDisplay';
 import { formatSourceName } from '$lib/utils/formatters';
 import type { UITreeBlock } from '$lib/types/genui';
 
@@ -8,7 +9,7 @@ import type { UITreeBlock } from '$lib/types/genui';
 export const COMPARE_BRIEF_MAX_LOTS = 4;
 
 const PRICE_KEYS = new Set(['price_at_quantity', 'smallest_tier_price']);
-const EMPTY = 'Not disclosed';
+const EMPTY = 'Not stated';
 
 export interface CompareBriefOptions {
 	/**
@@ -26,7 +27,7 @@ function formatValue(row: ComparisonRow, value: string | number | boolean | null
 		return String(value);
 	}
 	if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-	return row.key === 'source' ? formatSourceName(value) : value;
+	return row.key === 'source' ? formatSourceName(value) : comparisonText(row, value);
 }
 
 /**
@@ -48,7 +49,7 @@ export function buildCompareBrief(
 		...lots.map((lot) => ({ key: `lot${lot.id}`, label: lot.name.slice(0, 60) }))
 	];
 	const rows = comparison.rows.map((row) => {
-		const record: Record<string, string> = { fact: row.label };
+		const record: Record<string, string> = { fact: comparisonRowLabel(row) };
 		lots.forEach((lot) => {
 			const source = comparison.lots.findIndex((candidate) => candidate.id === lot.id);
 			record[`lot${lot.id}`] = formatValue(row, row.values[source] ?? null, unit);

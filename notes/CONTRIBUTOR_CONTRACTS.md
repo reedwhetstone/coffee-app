@@ -41,7 +41,7 @@ Treat the web app and the external Parchment API as two separate HTTP surfaces:
    - `GET https://api.purveyors.io/v1/catalog/compare` compares 2 to 6 coffees side by side for signed-in sessions or API keys with `catalog:read`. Viewers compare 2; members, Parchment Intelligence, and API keys compare up to 6. Parchment enforces the limits; the purveyors.io `/catalog/compare` page is a first-party consumer
    - `GET https://api.purveyors.io/v1/price-index` is an aggregate `price_index_snapshots` contract for entitled first-party sessions and customer API keys with Parchment Intelligence access
    - Parchment catalog, owner, and entitled data endpoints require a Bearer credential. Public website catalog pages use a server-held demo key through the BFF; deliberately designated Market Index teaser slices remain anonymous upstream
-   - Full catalog responses include structured process transparency fields and `process.evidence_available`, but not raw evidence quotes
+   - Full catalog responses include structured processing fields and `process.evidence_available`, but not raw evidence quotes
    - Green, Origin, and Enterprise API keys share the public-data capability family. Green is limited to 200 requests per account per UTC calendar month and up to 25 items per collection response; aggregates use documented endpoint-specific bounds
    - Scopes and owner binding control private resources independently of API plan, and Parchment Intelligence remains a separate entitlement
    - Rate-limit headers (`X-RateLimit-*`) are only included in API-key responses and describe the allowance shared by every key on the account
@@ -71,7 +71,7 @@ Do not blur those layers in code comments, docs, or PR descriptions.
 - Do not invent filter/query behavior that the route does not implement
 - Be explicit about auth model, tier limits, row-limit headers, share-token behavior, and session requirements
 - If analytics are a product surface but not a public REST surface, say that clearly
-- Preserve structured process semantics in docs: null supplier metadata is not explicit none, `has_additives=false` means an exact disclosed-none additive array, and raw processing evidence quotes are not public API fields
+- Preserve structured process semantics in docs: null supplier metadata is not explicit none, `has_additives=false` means the supplier explicitly states no added ingredients, and raw processing evidence quotes are not public API fields. Processing level, confidence and evidence are internal: customer pages never show or offer them (ADR-004). The website gives free accounts the processing method only; the other processing details are for members (ADR-005)
 
 ## CLI relationship
 

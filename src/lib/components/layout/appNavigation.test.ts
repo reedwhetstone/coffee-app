@@ -117,7 +117,7 @@ describe('authenticated app navigation taxonomy', () => {
 });
 
 describe('analytics section navigation', () => {
-	it('omits Disclosure Index when that section is not rendered', () => {
+	it('omits Listing Trends when that section is not rendered', () => {
 		expect(getAnalyticsSectionLinks().map((link) => link.href)).toEqual([
 			'#market-read',
 			'#today-signals',
@@ -125,9 +125,9 @@ describe('analytics section navigation', () => {
 		]);
 	});
 
-	it('includes Disclosure Index for signed-in analytics surfaces', () => {
+	it('includes Listing Trends for signed-in analytics surfaces', () => {
 		expect(
-			getAnalyticsSectionLinks({ includeDisclosureIndex: true }).map((link) => link.href)
-		).toContain('#disclosure-index');
+			getAnalyticsSectionLinks({ includeListingTrends: true }).map((link) => link.href)
+		).toContain('#listing-trends');
 	});
 });

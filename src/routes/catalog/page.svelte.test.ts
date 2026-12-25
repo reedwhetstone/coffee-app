@@ -176,9 +176,10 @@ beforeEach(() => {
 								{ value: '1200-1399', count: 558 }
 							],
 							score_protocols: [{ value: 'supplier_unspecified', count: 443 }],
-							processing_disclosure_level: [
-								{ value: 'structured', count: 2033 },
-								{ value: 'high_detail', count: 291 }
+							process_additives: [
+								{ value: 'fruit', count: 23 },
+								{ value: 'mossto', count: 13 },
+								{ value: 'none', count: 2 }
 							]
 						},
 						grades: [
@@ -966,7 +967,7 @@ describe('/catalog filters', () => {
 		const row = document.querySelector('[data-catalog-primary-row]') as HTMLElement;
 		expect(within(row).getByLabelText('Process')).toBeInstanceOf(HTMLSelectElement);
 		expect(
-			within(row).getByText('Members filter by process method, fermentation, additives and drying.')
+			within(row).getByText('Members filter by method, fermentation, drying and added ingredients.')
 		).toBeInTheDocument();
 		expect(within(row).queryByRole('group', { name: 'Process' })).not.toBeInTheDocument();
 		expect(await within(row).findByRole('option', { name: 'Washed (1,235)' })).toBeInTheDocument();
@@ -1101,10 +1102,9 @@ describe('/catalog filters', () => {
 			'Process',
 			'Grade and quality',
 			'Variety',
-			'Freshness',
-			'Transparency'
+			'Freshness'
 		]);
-		expect(panel.querySelectorAll('[data-catalog-lock]')).toHaveLength(9);
+		expect(panel.querySelectorAll('[data-catalog-lock]')).toHaveLength(8);
 		expect(within(panel).getByRole('button', { name: 'Decaf only' })).toBeDisabled();
 		expect(within(panel).getByLabelText('Hobbyist suppliers only')).toBeEnabled();
 		expect(within(panel).getByLabelText('Wholesale suppliers only')).toBeDisabled();
@@ -1189,7 +1189,7 @@ describe('/catalog filters', () => {
 		).not.toBeInTheDocument();
 	});
 
-	it('lets members filter by how much a supplier discloses, most disclosed first', async () => {
+	it('merges the added ingredient filters into one plainly named group', async () => {
 		Object.defineProperty(HTMLElement.prototype, 'animate', {
 			configurable: true,
 			value: vi.fn(() => ({ finished: Promise.resolve(), cancel: vi.fn(), play: vi.fn() }))
@@ -1202,22 +1202,56 @@ describe('/catalog filters', () => {
 			} as unknown as Partial<PageData>)
 		);
 		await fireEvent.click(screen.getByRole('button', { name: /^All filters/ }));
-		const section = document.querySelector('[data-catalog-transparency]') as HTMLElement;
-
-		const group = await within(section).findByRole('group', { name: 'Process disclosure' });
+		const panel = document.querySelector('[data-catalog-filter-panel]') as HTMLElement;
+		const group = await within(panel).findByRole('group', { name: 'Added ingredients' });
 		await waitFor(() =>
 			expect(
 				within(group)
 					.getAllByRole('button')
 					.map((button) => button.textContent?.replace(/\s+/g, ' ').trim())
-			).toEqual(['High detail 291', 'Structured 2,033'])
+			).toEqual(['Any', 'Fruit 23', 'Coffee cherry juice (mossto) 13', 'Supplier says none 2'])
 		);
 
-		await fireEvent.click(within(group).getByRole('button', { name: 'High detail 291' }));
-		expect(get(filterStore).filters.processing_disclosure_level).toBe('high_detail');
+		const state = () => {
+			const { has_additives, process_additive } = get(filterStore).filters;
+			return [has_additives || (has_additives === false ? false : null), process_additive || null];
+		};
+		await fireEvent.click(within(group).getByRole('button', { name: 'Any' }));
+		expect(state()).toEqual([true, null]);
+		await fireEvent.click(within(group).getByRole('button', { name: /^Fruit/ }));
+		expect(state()).toEqual([null, 'fruit']);
+		await fireEvent.click(within(group).getByRole('button', { name: /^Supplier says none/ }));
+		expect(state()).toEqual([false, null]);
+		await fireEvent.click(within(group).getByRole('button', { name: /^Supplier says none/ }));
+		expect(state()).toEqual([null, null]);
+
+		expect(panel).not.toHaveTextContent(/transparen|disclos|additive/i);
+	});
+
+	it('keeps a saved level or confidence link filtering, with a chip that removes it', async () => {
+		renderCatalog(
+			createData({
+				session: { access_token: 'member-token' },
+				role: 'member',
+				catalogAccess: memberAccess
+			} as unknown as Partial<PageData>)
+		);
+		filterStore.setFilters({
+			processing_disclosure_level: 'high_detail',
+			processing_confidence_min: 0.8
+		});
+
+		const chip = await screen.findByRole('button', {
+			name: 'Remove filter: Processing listed: Fermentation time or added ingredients'
+		});
 		expect(
-			screen.getByRole('button', { name: 'Remove filter: Process disclosure: High detail' })
+			screen.getByRole('button', {
+				name: 'Remove filter: How sure we are of the processing: sure or better'
+			})
 		).toBeInTheDocument();
+		await fireEvent.click(chip);
+		expect(get(filterStore).filters.processing_disclosure_level).toBeFalsy();
+		expect(get(filterStore).filters.processing_confidence_min).toBe(0.8);
 	});
 
 	it('says which filter to remove when nothing matches, and how many coffees that shows', async () => {

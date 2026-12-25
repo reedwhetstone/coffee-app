@@ -46,6 +46,15 @@
 > [core-filter assessment](../product-assessments/2026-10-14-viewer-core-filters.md)
 > for recommendations that are not yet policy.
 
+> **Processing detail amendment (2026-12-25):** On purveyors.io, anonymous visitors
+> and free Viewer accounts see a coffee's processing method only. Fermentation,
+> fermentation time, drying, added ingredients and the processing summary are Member
+> details, which is what Parchment already returns to each account. The Processing
+> panel tells visitors and free accounts that members see the rest. This supersedes
+> the Viewer row below where it lists drying method and other normalized process
+> facts, and item 1 of "Application to PR #302". API plans are unchanged, and
+> Parchment Intelligence alone does not add these catalog details. Approved by Reed.
+
 ## Context
 
 PR #302 exposed advanced process-transparency filters on the public catalog. That made a local implementation question visible as a product strategy question: what should anonymous visitors, free signed-in viewers, subscribed members, API customers, and admins each be able to see and do?

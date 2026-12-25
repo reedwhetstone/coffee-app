@@ -8,7 +8,11 @@ import type {
 import { countedOptions } from '$lib/catalog/filterOptionsView';
 import { formatProcessDisplayValue } from '$lib/catalog/processDisplay';
 import { formatSourceName } from '$lib/utils/formatters';
-import { DISCLOSURE_LABELS } from '$lib/styles/chartColors';
+import {
+	PROCESSING_LEVEL_LABELS,
+	formatAddedIngredient,
+	formatFermentationType
+} from '$lib/catalog/processingFacts';
 
 /**
  * One description of the catalog's filters and sorts, shared by the primary
@@ -44,7 +48,6 @@ export function catalogFilterLock(
 		| 'decaf'
 		| 'variety'
 		| 'freshness'
-		| 'transparency'
 		| 'grading'
 		| 'elevation'
 		| 'certification'
@@ -62,7 +65,7 @@ export function catalogFilterLock(
 			return access.canUseProcessFacets
 				? null
 				: {
-						reason: 'Members filter by process method, fermentation, additives and drying.',
+						reason: 'Members filter by method, fermentation, drying and added ingredients.',
 						...MEMBER_LOCK
 					};
 		case 'decaf':
@@ -77,13 +80,6 @@ export function catalogFilterLock(
 			return access.canUseAdvancedFilters
 				? null
 				: { reason: 'Members filter by how recently a coffee was stocked.', ...MEMBER_LOCK };
-		case 'transparency':
-			return access.canUseProcessFacets
-				? null
-				: {
-						reason: 'Members filter by how much a supplier discloses about its process.',
-						...MEMBER_LOCK
-					};
 		case 'grading':
 			return access.canUseAdvancedFilters
 				? null
@@ -390,6 +386,9 @@ function rangeText(
 	return `${open.below} ${format(max)}`;
 }
 
+const addedIngredientChip = (code: string) =>
+	code === 'none' ? 'supplier says none' : formatAddedIngredient(code);
+
 const TEXT_FILTERS: ReadonlyArray<
 	readonly [key: string, label: string, inPanel: boolean, format?: (value: string) => string]
 > = [
@@ -399,13 +398,13 @@ const TEXT_FILTERS: ReadonlyArray<
 	['region', 'Region', true],
 	['processing', 'Process', false],
 	['processing_base_method', 'Process', false, formatProcessDisplayValue],
-	['fermentation_type', 'Fermentation', true, formatProcessDisplayValue],
-	['process_additive', 'Additive', true, formatProcessDisplayValue],
+	['fermentation_type', 'Fermentation', true, formatFermentationType],
+	['process_additive', 'Added ingredient', true, addedIngredientChip],
 	[
 		'processing_disclosure_level',
-		'Process disclosure',
+		'Processing listed',
 		true,
-		(level) => DISCLOSURE_LABELS[level] ?? formatProcessDisplayValue(level)
+		(level) => PROCESSING_LEVEL_LABELS[level] ?? formatProcessDisplayValue(level)
 	],
 	['cultivar_detail', 'Variety name', true],
 	['type', 'Importer type', true],
@@ -433,9 +432,9 @@ const LIST_FILTERS: ReadonlyArray<
 ];
 
 const CONFIDENCE_LABELS: Record<string, string> = {
-	'0.6': 'moderate',
-	'0.8': 'high',
-	'0.9': 'very high'
+	'0.6': 'fairly sure or better',
+	'0.8': 'sure or better',
+	'0.9': 'very sure'
 };
 
 /**
@@ -545,7 +544,9 @@ export function describeActiveCatalogFilters(
 	if (typeof filters.has_additives === 'boolean') {
 		chips.push({
 			id: 'has_additives',
-			label: filters.has_additives ? 'Has additives' : 'No additives',
+			label: filters.has_additives
+				? 'Added ingredients: any'
+				: 'Added ingredients: supplier says none',
 			remove: clear('has_additives'),
 			inPanel: true
 		});
@@ -565,7 +566,7 @@ export function describeActiveCatalogFilters(
 		const level = CONFIDENCE_LABELS[String(confidence)] ?? String(confidence);
 		chips.push({
 			id: 'processing_confidence_min',
-			label: `Process confidence: at least ${level}`,
+			label: `How sure we are of the processing: ${level}`,
 			remove: clear('processing_confidence_min'),
 			inPanel: true
 		});

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { comparisonRowLabel, comparisonText } from '$lib/catalog/compareDisplay';
 	import { formatSourceName } from '$lib/utils/formatters';
 	import type { CatalogComparison, ComparisonLot, ComparisonRow } from '$lib/catalog/compareTypes';
 	import { getDecafPresentation } from '$lib/catalog/decafPresentation';
@@ -27,13 +28,13 @@
 	// a null means the derived value is missing, not that the supplier withheld it.
 	const DERIVED_UNAVAILABLE: Record<string, string> = {
 		vs_origin_median: 'Benchmark unavailable',
-		disclosure: 'Not assessed',
+		disclosure: 'Not read yet',
 		purveyor_score: 'Not scored'
 	};
 
 	function unavailableLabel(key: string): string {
 		if (key.startsWith('taste_')) return 'Not rated';
-		return DERIVED_UNAVAILABLE[key] ?? 'Not disclosed';
+		return DERIVED_UNAVAILABLE[key] ?? 'Not stated';
 	}
 
 	// A shared link can carry any positive quantity; keep it selectable.
@@ -100,7 +101,7 @@
 			if (row.key === 'min_order') return `${value} lb`;
 			return String(value);
 		}
-		return row.key === 'source' ? formatSourceName(value) : value;
+		return row.key === 'source' ? formatSourceName(value) : comparisonText(row, value);
 	}
 
 	function baselineDelta(row: ComparisonRow, index: number): string | null {
@@ -158,7 +159,7 @@
 								class="block font-semibold leading-snug text-ink hover:text-accent">{lot.name}</a
 							>
 							<p class="mt-0.5 text-xs text-muted">
-								{formatSourceName(lot.source ?? '') || 'Supplier undisclosed'}
+								{formatSourceName(lot.source ?? '') || 'Supplier not named'}
 							</p>
 							<div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
 								<DecafBadge presentation={decafPresentation} />
@@ -209,7 +210,7 @@
 									? 'text-muted'
 									: 'border-l-2 border-accent text-ink'}"
 							>
-								{row.label}
+								{comparisonRowLabel(row)}
 							</th>
 							{#if row.relation === 'same'}
 								<td colspan={lots.length} class="p-3 text-muted">
@@ -246,8 +247,8 @@
 	</div>
 	<p class="text-xs text-muted">
 		Prices are per pound at the tier that applies to the selected quantity. Purveyor Score measures
-		how complete a listing is, not cup quality. "Not disclosed" means the supplier does not list it;
-		"Benchmark unavailable" means there is no origin median to compare against. "Not assessed", "Not
-		rated", and "Not scored" mean Purveyors has not derived that value for the listing yet.
+		how complete a listing is, not cup quality. "Not stated" means the supplier does not list it;
+		"Benchmark unavailable" means there is no origin median to compare against. "Not read yet", "Not
+		rated", and "Not scored" mean Purveyors does not have that value for the listing yet.
 	</p>
 </div>

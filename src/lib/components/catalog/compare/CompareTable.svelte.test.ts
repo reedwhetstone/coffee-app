@@ -58,7 +58,7 @@ const comparison: CatalogComparison = {
 afterEach(() => cleanup());
 
 describe('CompareTable', () => {
-	it('marks the cheapest lot, collapses matching rows, and labels undisclosed values', () => {
+	it('marks the cheapest lot, collapses matching rows, and labels unstated values', () => {
 		render(CompareTable, {
 			comparison,
 			quantityOptions: [1, 5, 10],
@@ -76,7 +76,7 @@ describe('CompareTable', () => {
 		expect(within(marketRow).getAllByRole('cell')).toHaveLength(1);
 
 		const dryingRow = screen.getByRole('rowheader', { name: 'Drying' }).closest('tr')!;
-		expect(within(dryingRow).getAllByText('Not disclosed')).toHaveLength(2);
+		expect(within(dryingRow).getAllByText('Not stated')).toHaveLength(2);
 		expect(screen.getByText('2 of 3 facts differ')).toBeInTheDocument();
 	});
 
@@ -100,7 +100,7 @@ describe('CompareTable', () => {
 		expect(onRemove).toHaveBeenCalledWith(2);
 	});
 
-	it('labels a missing origin benchmark as unavailable rather than undisclosed', () => {
+	it('labels a missing origin benchmark as unavailable rather than not stated', () => {
 		render(CompareTable, {
 			comparison: {
 				...comparison,
@@ -122,7 +122,7 @@ describe('CompareTable', () => {
 		const row = screen.getByRole('rowheader', { name: 'Versus origin median (%)' }).closest('tr')!;
 		expect(within(row).getByText('+12.5%')).toBeInTheDocument();
 		expect(within(row).getAllByText('Benchmark unavailable')).toHaveLength(2);
-		expect(within(row).queryByText('Not disclosed')).toBeNull();
+		expect(within(row).queryByText('Not stated')).toBeNull();
 	});
 
 	it('labels other derived rows by why the value is missing', () => {
@@ -161,12 +161,15 @@ describe('CompareTable', () => {
 			onRemove: vi.fn()
 		});
 		const cells = (name: string) => within(screen.getByRole('rowheader', { name }).closest('tr')!);
-		expect(cells('Process disclosure').getAllByText('Not assessed')).toHaveLength(2);
+		expect(cells('Processing listed').getAllByText('Not read yet')).toHaveLength(2);
+		expect(
+			cells('Processing listed').getByText('Fermentation time or added ingredients')
+		).toBeInTheDocument();
 		expect(cells('Body').getAllByText('Not rated')).toHaveLength(2);
 		expect(
 			cells('Purveyor Score (listing completeness)').getByText('Not scored')
 		).toBeInTheDocument();
-		expect(screen.getByRole('table').textContent).not.toContain('Not disclosed');
+		expect(screen.getByRole('table').textContent).not.toMatch(/not stated|disclos/i);
 	});
 
 	it('shows structured decaf facts and does not override a false value with a stale process label', () => {
@@ -279,7 +282,7 @@ describe('CompareTable', () => {
 		const row = screen.getByRole('rowheader', { name: 'Moisture' }).closest('tr')!;
 		expect(within(row).getByText('10.8%')).toBeInTheDocument();
 		expect(within(row).getByText('11.2%')).toBeInTheDocument();
-		expect(within(row).getByText('Not disclosed')).toBeInTheDocument();
+		expect(within(row).getByText('Not stated')).toBeInTheDocument();
 	});
 
 	it('draws a group it does not know about after the known ones', () => {

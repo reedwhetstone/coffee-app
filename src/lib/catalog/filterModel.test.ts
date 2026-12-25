@@ -41,7 +41,6 @@ const CONTROLS = [
 	'decaf',
 	'variety',
 	'freshness',
-	'transparency',
 	'grading',
 	'elevation',
 	'score',
@@ -205,7 +204,7 @@ describe('describeActiveCatalogFilters', () => {
 			'Drying: Raised Bed',
 			'Variety: Pink Bourbon',
 			'Species: Arabica (C. arabica)',
-			'No additives',
+			'Added ingredients: supplier says none',
 			'Price: $8 and up per lb',
 			'Elevation: 1,500 m to 2,000 m, or not stated',
 			'Cup score: up to 88',
@@ -293,7 +292,7 @@ describe('describeActiveCatalogFilters', () => {
 			'Importer type: Importer',
 			'Grade text: SHB',
 			'Appearance: EP',
-			'Process confidence: at least high'
+			'How sure we are of the processing: sure or better'
 		]);
 	});
 
@@ -462,20 +461,34 @@ describe('catalogSortAfterFilterChange', () => {
 	});
 });
 
-describe('transparency', () => {
-	it('is a member filter, and its chip uses the plain disclosure names', () => {
-		expect(catalogFilterLock(freeAccount, 'transparency')).toMatchObject({
-			reason: 'Members filter by how much a supplier discloses about its process.'
-		});
-		expect(catalogFilterLock(member, 'transparency')).toBeNull();
-		expect(
-			describeActiveCatalogFilters({
-				filters: { processing_disclosure_level: 'high_detail' },
-				showWholesale: true,
-				wholesaleOnly: false,
-				includeUnstocked: false
-			}).map((chip) => chip.label)
-		).toEqual(['Process disclosure: High detail']);
+describe('processing chips', () => {
+	const labels = (filters: Record<string, unknown>) =>
+		describeActiveCatalogFilters({
+			filters: filters as never,
+			showWholesale: true,
+			wholesaleOnly: false,
+			includeUnstocked: false
+		}).map((chip) => chip.label);
+
+	it('keeps a removable, plainly worded chip for filters only an older link can set', () => {
+		expect(labels({ processing_disclosure_level: 'high_detail' })).toEqual([
+			'Processing listed: Fermentation time or added ingredients'
+		]);
+		expect(labels({ processing_disclosure_level: 'none' })).toEqual(['Processing listed: Nothing']);
+		expect(labels({ processing_confidence_min: 0.9 })).toEqual([
+			'How sure we are of the processing: very sure'
+		]);
+	});
+
+	it('names added ingredients plainly, and mossto the same way in fermentation', () => {
+		expect(labels({ process_additive: 'mossto' })).toEqual([
+			'Added ingredient: Coffee cherry juice (mossto)'
+		]);
+		expect(labels({ fermentation_type: 'Mossto' })).toEqual([
+			'Fermentation: Coffee cherry juice (mossto)'
+		]);
+		expect(labels({ process_additive: 'none' })).toEqual(['Added ingredient: supplier says none']);
+		expect(labels({ has_additives: true })).toEqual(['Added ingredients: any']);
 	});
 });
 
