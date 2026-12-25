@@ -157,7 +157,7 @@ describe('CompareTable', () => {
 				.map((cell) => cell.textContent?.trim());
 		expect(cells('Fermentation time')).toEqual([
 			'24 to 36 hours',
-			'About 4 days (96 hours)',
+			'4 days (96 hours)',
 			'Not stated'
 		]);
 		expect(cells('Drying')).toEqual(['Sun-dried, raised beds', 'Patio', 'Not stated']);

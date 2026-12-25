@@ -20,9 +20,7 @@
 >   shown as "Added ingredients" with plain names.
 > - Fermentation time is shown from `fermentation_hours_min` and
 >   `fermentation_hours_max`: exact, a range, "Up to" or "At least". A range is never
->   read from our summary. Until the scraper's `fermentation-time` repair has run, an
->   equal pair may be one end of a range, so it reads "About" unless the summary states
->   that same time. `src/lib/catalog/fermentationTime.ts` says when to remove that.
+>   read from our summary. An equal pair is one exact time.
 > - A null `processing_disclosure_level` means Purveyors has not read the listing's
 >   processing. Only a listing that has been read may be described as one where the
 >   supplier does not say.

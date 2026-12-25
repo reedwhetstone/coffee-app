@@ -214,7 +214,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 		expect(screen.getByText('This listing includes')).toBeTruthy();
 		expect(screen.getByText('Country and region')).toBeTruthy();
 		expect(screen.getByText('Fermentation time')).toBeTruthy();
-		expect(screen.getByText('Natural, anaerobic, about 3 days')).toBeTruthy();
+		expect(screen.getByText('Natural, anaerobic, 3 days')).toBeTruthy();
 		expect(screen.queryByText(/Input confidence|proof/i)).toBeNull();
 
 		await fireEvent.click(screen.getByRole('tab', { name: /taste & process/i }));
@@ -222,7 +222,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 		expect(processingRows()).toEqual({
 			Method: 'Natural',
 			Fermentation: 'Anaerobic',
-			'Fermentation time': 'About 3 days (72 hours)',
+			'Fermentation time': '3 days (72 hours)',
 			Drying: 'Raised Bed',
 			'Added ingredients': 'Fruit'
 		});
@@ -293,7 +293,7 @@ describe('CoffeeCard Purveyor Score hierarchy', () => {
 
 			expect(Object.keys(processingRows())).toHaveLength(5);
 			expect(panel).not.toHaveTextContent('See membership');
-			expect(overview).toContain('Natural, anaerobic, about 3 days');
+			expect(overview).toContain('Natural, anaerobic, 3 days');
 		});
 
 		it('does not sell membership to a member when a surface did not load the details', async () => {
