@@ -2,9 +2,10 @@ import { defineConfig } from 'vitest/config';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
 import { marketBriefBuildIdentity } from './scripts/market-brief-build-identity';
+import { svelteKitTestConstants } from './scripts/sveltekit-test-constants';
 
 export default defineConfig({
-	plugins: [sveltekit(), svelteTesting()],
+	plugins: [sveltekit(), svelteTesting(), svelteKitTestConstants()],
 	define: {
 		__MARKET_BRIEF_BUILD_IDENTITY__: JSON.stringify(marketBriefBuildIdentity(process.env))
 	},
