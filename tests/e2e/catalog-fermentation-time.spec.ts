@@ -16,7 +16,6 @@ test('a member filters by any fermentation time, shares the link and reads the s
 	await openCatalog(page, '/catalog');
 	await page.getByRole('button', { name: /^All filters/ }).click();
 	const panel = page.getByRole('dialog', { name: 'Filters' });
-	await panel.locator('summary', { hasText: 'Process' }).click();
 	const time = panel.getByRole('group', { name: 'Fermentation time' });
 
 	await time.getByRole('button', { name: '3 days or more 1' }).click();
