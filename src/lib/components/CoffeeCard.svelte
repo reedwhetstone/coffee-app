@@ -16,7 +16,11 @@
 	} from '$lib/utils/pricing';
 	import type { TastingNotes } from '$lib/types/coffee.types';
 	import type { CoffeeCatalog } from '$lib/types/component.types';
-	import { hasProcessingDetails, processingLine } from '$lib/catalog/processingFacts';
+	import {
+		hasProcessingDetails,
+		processingFacts,
+		processingLine
+	} from '$lib/catalog/processingFacts';
 	import {
 		createCatalogProofSummary,
 		getCatalogProofBadges,
@@ -312,10 +316,10 @@
 	let proofBadges = $derived.by(() => {
 		const coffeeWithProof = coffee as CoffeeWithProof;
 		const proof = coffeeWithProof.proof ?? createCatalogProofSummary(coffee as CatalogProofInput);
-		return getCatalogProofBadges(
-			proof,
-			processingAccess === 'full' ? undefined : { methodListed: processLine !== null }
-		);
+		return getCatalogProofBadges(proof, {
+			methodListed: processingFacts(coffee).method !== null,
+			processingDetails: processingAccess === 'full'
+		});
 	});
 	let tastingPreview = $derived.by(() => {
 		if (!tastingNotes) return [];
@@ -899,26 +903,27 @@
 						</aside>
 					</div>
 				{:else if activeTab === 'taste-process'}
-					<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-						<div class="space-y-4">
-							<ProcessingPanel {coffee} access={processingAccess} />
-
-							{#if tastingPreview.length > 0}
-								<div class="rounded-lg border border-line bg-surface-panel p-4">
-									<p class="text-xs font-semibold text-muted">Tasting cues</p>
-									<div class="mt-3 flex flex-wrap gap-2">
-										{#each tastingPreview as note}
-											<span
-												class="rounded-full bg-accent-subtle/15 px-3 py-1.5 text-sm font-medium text-ink"
-											>
-												{note.tag}
-												{note.score ? `(${note.score}/5)` : ''}
-											</span>
-										{/each}
-									</div>
+					<ProcessingPanel {coffee} access={processingAccess} />
+					<div
+						class="mt-4 grid gap-4 {tastingPreview.length > 0
+							? 'lg:grid-cols-[minmax(0,1fr)_20rem]'
+							: ''}"
+					>
+						{#if tastingPreview.length > 0}
+							<div class="rounded-lg border border-line bg-surface-panel p-4">
+								<p class="text-xs font-semibold text-muted">Tasting cues</p>
+								<div class="mt-3 flex flex-wrap gap-2">
+									{#each tastingPreview as note}
+										<span
+											class="rounded-full bg-accent-subtle/15 px-3 py-1.5 text-sm font-medium text-ink"
+										>
+											{note.tag}
+											{note.score ? `(${note.score}/5)` : ''}
+										</span>
+									{/each}
 								</div>
-							{/if}
-						</div>
+							</div>
+						{/if}
 						<div class="rounded-lg border border-line bg-surface-panel p-4">
 							<p class="text-xs font-semibold text-muted">Tasting profile</p>
 							<div class="mt-3">

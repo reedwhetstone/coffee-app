@@ -199,8 +199,8 @@ describe('getCatalogProofBadges', () => {
 			],
 			process: { base_method: 'Natural', fermentation_duration_hours: 48, drying_method: 'Patio' }
 		});
-		const labels = (methodOnly?: { methodListed: boolean }) =>
-			getCatalogProofBadges(summary, methodOnly).map((badge) => badge.label);
+		const labels = (shown?: Parameters<typeof getCatalogProofBadges>[1]) =>
+			getCatalogProofBadges(summary, shown).map((badge) => badge.label);
 
 		expect(labels()).toEqual([
 			'Country',
@@ -210,7 +210,7 @@ describe('getCatalogProofBadges', () => {
 			'Arrival date',
 			'Price breaks'
 		]);
-		expect(labels({ methodListed: true })).toEqual([
+		expect(labels({ processingDetails: false })).toEqual([
 			'Country',
 			'Processing method',
 			'Arrival date',

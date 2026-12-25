@@ -322,10 +322,12 @@ export function createCatalogProofSummary(item: CatalogProofInput): CatalogProof
 /** The facts a listing includes, named plainly. Families, labels and confidence stay internal. */
 export function getCatalogProofBadges(
 	summary: CatalogProofSummary,
-	/** For a viewer who receives only the method: whether one is listed, and no other detail. */
-	methodOnly?: { methodListed: boolean }
+	/** What the surface knows better than the summary: a decaf label is not a processing method. */
+	shown: { methodListed?: boolean; processingDetails?: boolean } = {}
 ): CatalogProofBadge[] {
 	const { process, provenance, freshness, pricing } = summary.families;
+	const { methodListed = process.signals.includes('base_method'), processingDetails = true } =
+		shown;
 	const badges: CatalogProofBadge[] = [];
 	const add = (family: CatalogProofFamilyKey, key: string, label: string, title: string) =>
 		badges.push({ key, family, label, title });
@@ -340,10 +342,10 @@ export function getCatalogProofBadges(
 			'Where the coffee was grown.'
 		);
 	}
-	if (methodOnly?.methodListed ?? process.signals.includes('base_method')) {
+	if (methodListed) {
 		add('process', 'process-method', 'Processing method', 'How the coffee was processed.');
 	}
-	if (!methodOnly && process.signals.includes('fermentation_duration')) {
+	if (processingDetails && process.signals.includes('fermentation_duration')) {
 		add(
 			'process',
 			'process-fermentation-time',
@@ -351,7 +353,7 @@ export function getCatalogProofBadges(
 			'How long the coffee was fermented.'
 		);
 	}
-	if (!methodOnly && process.signals.includes('drying_method')) {
+	if (processingDetails && process.signals.includes('drying_method')) {
 		add('process', 'process-drying', 'Drying method', 'How the coffee was dried.');
 	}
 	if (freshness.signals.includes('arrival_date')) {
