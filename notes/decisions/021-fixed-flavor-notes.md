@@ -4,6 +4,20 @@
 
 **Date:** 2026-12-24
 
+## What Reed has chosen
+
+**Chosen, 2026-12-25 (#filtering), on the coffee detail mockups:** "I like option b more, especially the quote is kinda nice." Option B shows the notes as chips, grouped by family, above the supplier's own sentence in quotation marks with the matched words in bold.
+
+**Told, no objection.** These are working defaults, not approvals:
+
+- Word matching instead of a model.
+- 957 in-stock coffees that show AI tags today show no notes.
+- The flavor filter is for members.
+- Choosing several flavors matches any of them, across notes and groups.
+- Everyone sees the notes; only members see the supplier's sentence.
+- Five color families for the notes.
+- The radar stays for users' own cupping scores, and published Market Briefs stay as they are.
+
 ## Context
 
 Each coffee can carry `ai_tasting_notes`: five attributes (aroma, flavor, acidity, body, sweetness), each with a free-text tag, a 1 to 5 score and a color, written by a model. The prompt asks for tags that are "creative and unique" and says to infer, or answer "balanced", when unsure.
@@ -63,6 +77,8 @@ In a service-only table, `coffee_catalog_flavor_evidence`:
 
 - `coffee_id`, `evidence` (`[{ code, quote, field }]`), `source_hash`, `list_version`.
 
+Option B also needs the supplier's whole sentence, not only the matched words in `quote`. The Parchment step defines how that sentence is stored and returned, under the same access rule.
+
 The quotes stay out of the public row because cupping notes and long descriptions are member fields today. The API returns a quote only to callers who may read the field it came from.
 
 ### 5. Access (ADR-005)
@@ -75,7 +91,7 @@ Opening the 13 groups to free accounts, as price and decaf were opened, would be
 
 ### 6. Filter meaning
 
-`flavorNote` and `flavorGroup` are new, repeatable parameters. Values within one are any-of; different parameters combine with AND. A group matches any of its notes. An unknown code is an error. The existing `flavorKeywords` text search is unchanged.
+`flavorNote` and `flavorGroup` are new, repeatable parameters. All chosen notes and groups are any-of together: Berry plus Lemon returns coffees with either. The flavor choice combines with other filters by AND. A group matches any of its notes. An unknown code is an error. The existing `flavorKeywords` text search is unchanged.
 
 ### 7. Users' own cupping stays
 
